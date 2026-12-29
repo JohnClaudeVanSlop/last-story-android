@@ -1,0 +1,18 @@
+# Functions a snapshot can go on in (python -m wiikit.recomp --resume): those the game's threads wait in at a frame's end.
+800BEBC0   # fn_800BDBC8+0xFF8
+80479C40   # fn_80479A18+0x228
+800041B4   # fn_80004050+0x164
+805F5170   # fn_805F4F60+0x210
+805F5D40   # fn_805F5C70+0xD0
+8071D984   # fn_8071D950+0x34
+8071DC00   # fn_8071DBE0+0x20
+805F27F8   # OSReceiveMessage+0x58
+80718C80   # fn_80718C40+0x40
+805C3368   # fn_805C3330+0x38
+805FA6D0   # DVDRead+0x100
+80726114   # fn_807260C0+0x54
+80726630   # fn_807265A0+0x90
+8059DFF8   # fn_8059DF54+0xA4
+8071AF10   # fn_8071ADF0+0x120
+8071C66C   # fn_8071C630+0x3C
+8071D730   # fn_8071D6E0+0x50

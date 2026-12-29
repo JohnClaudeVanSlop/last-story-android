@@ -1,0 +1,25 @@
+# The Last Story: the functions tools/tls.cpp replaces, on top of
+# wiikit/runtime/hooks.txt.
+atnGfx_SwapFrame
+atnGfx_BreakPtCallback
+atnGfx_PreRetrace
+atnGfx_PostRetrace
+atnTex_Unswizzle
+atnTex_Composite
+DVDReadAsync
+fn_80046398
+fn_80046228
+fn_80371334
+fn_80371674
+fn_80365708
+fn_805A6468
+fn_805A6610
+fn_805F6090
+fn_800BDB58
+fn_80065B34
+fn_800656C8
+fn_80067480
+fn_80065060
+fn_8006533C
+fn_8024372C
+fn_804AC418

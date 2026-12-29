@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The versions come from apk.ps1. No permissions: the game lives in the app's own folder. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.laststory.port">
+
+    <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35" />
+    <!-- not "required": the start screen says it in words, where an install would only fail -->
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00403000" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@drawable/icon"
+        android:appCategory="game"
+        android:isGame="true"
+        android:allowBackup="false"
+        android:extractNativeLibs="false"
+        android:hardwareAccelerated="true"
+        android:enableOnBackInvokedCallback="false"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+
+        <!-- lets adb on the connected PC measure where the time goes -->
+        <profileable android:shell="true" />
+
+        <activity
+            android:name=".StartActivity"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".GameActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:alwaysRetainTaskState="true"
+            android:preferMinimalPostProcessing="true"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|touchscreen|keyboard|keyboardHidden|navigation|density" />
+    </application>
+</manifest>

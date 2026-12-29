@@ -1,0 +1,10 @@
+# Functions that put the whole context into memory for the same thread to have it back (wiikit.recomp --savers):
+805EC790     # the external interrupt's handler
+805F2600     # the decrementer's
+805EBE50     # an exception's way in,
+805EBEE8     # and what it falls into
+80675984     # the debugger's: at the start,
+806758EC     # at a break,
+8067902C     # at an exception,
+80679314     # and its registers written down
+80697BB8     # a C++ exception thrown: the registers a catch block gets back

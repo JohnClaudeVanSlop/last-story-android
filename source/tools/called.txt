@@ -1,0 +1,5 @@
+# Functions tls.cpp calls by their address (wiikit.recomp --called): OSDisableInterrupts, OSRestoreInterrupts, OSSleepThread, OSWakeupThread
+805F1E80
+805F1EC0
+805F5C70
+805F5D60
