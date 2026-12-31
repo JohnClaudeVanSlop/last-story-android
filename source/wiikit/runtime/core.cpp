@@ -292,9 +292,11 @@ void rt_note(const char* fmt, ...) {
 void rt_backtrace(const PPCContext& c, FILE* out, int max) {
     std::fprintf(out, "  lr  %08X  %s\n", c.lr, rt_name(c.lr).c_str());
     uint32_t sp = c.r[1];
-    for (int i = 0; i < max && sp >= 0x80000000u && sp < 0x94000000u; ++i) {
+    // Also asked from another thread while this one runs (os_report_running): the stack may be half changed, so only real memory is read.
+    const auto real = [](uint32_t a) { return !(a & 3) && ((a >= 0x80000000u && a < 0x817FFFF8u) || (a >= 0x90000000u && a < 0x93FFFFF8u)); };
+    for (int i = 0; i < max && real(sp); ++i) {
         uint32_t next = ld32(sp);
-        if (next <= sp || next >= 0x94000000u) break;
+        if (next <= sp || !real(next)) break;
         uint32_t lr = ld32(next + 4);
         std::fprintf(out, "  %08X  %s\n", lr, rt_name(lr).c_str());
         sp = next;

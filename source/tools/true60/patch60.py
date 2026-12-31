@@ -5,6 +5,7 @@ true60/patches.tsv: ADDRESS <tab> KIND <tab> why
   amount  a fixed whole-number step counts only on every second step
   amountn:K the same from the count K on: the counts before it are not time but places in a doing, each one step long
   amountc the same, written with the carry (addic, addic.)
+  whole   a fixed float amount added (the constant loaded here) counts only on every second step
   half    a fixed float amount added (the constant loaded here, or the result of this product or quotient) is multiplied by the step's length
   share   a share per step (the constant loaded here) becomes 1 - (1 - k)^length
   sharea  the same, the share worked out before: the first number of 'share x way + old' (fmadds)
@@ -14,6 +15,8 @@ true60/patches.tsv: ADDRESS <tab> KIND <tab> why
   again   the call that sets one of the scripts' variables: raised by a few at every step, it is raised at whole steps only (t60_again, tls.cpp)
   holdv:N a call that writes a place by chance (three numbers at register 3): the step between gets the one of the whole step before it, kept for the object in register N
   keep    a factor per step (the constant loaded here) becomes k^length
+  keepc   the same, for the second number of this product
+  rela:K  the first number of this addition goes with a share of K, and is made smaller as that share is
   rate    the steps a second, read where the speeds are kept per 1/30 s: 30 on half steps too
   rel:K   a number that goes with a share of K is made smaller as that share is
   eventr  the same for "every N-th count": a remainder that is 0 (sub.)
@@ -49,7 +52,7 @@ if TALLY == "3":                                 # which of the places found by 
 os.makedirs(DST, exist_ok=True)
 done, bad, changed = collections.Counter(), [], 0
 at = re.compile(r"// ([0-9A-F]{8}) (.*)$")
-FN = {"len": "t60_len", "half": "t60_part", "share": "t60_share", "keep": "t60_keep"}
+FN = {"whole": "t60_whole", "len": "t60_len", "half": "t60_part", "share": "t60_share", "keep": "t60_keep"}
 def put(p, s):
     for n in range(200):                     # the compiler may be reading it
         try: open(p, "w", newline="").write(s); return
@@ -82,6 +85,8 @@ for name in sorted(os.listdir(SRC)):
             elif kind == "amount": new = re.sub(r"(c\.r\[\d+\] = c\.r\[\d+\] \+ )(0x[0-9A-F]+u);", r"\1t60_count(\2);", l, count=1)
             elif kind.startswith("amountn:"): new = re.sub(r"c\.r\[(\d+)\] = c\.r\[(\d+)\] \+ (0x[0-9A-F]+u);", rf"c.r[\1] = c.r[\2] + ((int32_t)c.r[\2] >= {int(kind[8:])} ? t60_count(\3) : \3);", l, count=1)
             elif kind in ("suma", "sumb"): v = kind[3]; new = re.sub(rf"([, ]){v} = (c\.f\[\d+\])([,;])", rf"\1{v} = t60_len(\2)\3", l, count=1)
+            elif kind == "keepc": new = re.sub(r"cc = (c\.f\[\d+\]);", r"cc = t60_keep(\1);", l, count=1)
+            elif kind.startswith("rela:"): new = re.sub(r"a = (c\.f\[\d+\]),", rf"a = t60_rel(\1, {float(kind[5:])}),", l, count=1)
             elif kind == "sharea": new = re.sub(r"a = (c\.f\[\d+\]),", r"a = t60_share(\1),", l, count=1)
             elif kind == "nth": new = re.sub(r"b = (c\.f\[\d+\]);", r"b = t60_nth(\1);", l, count=1)
             elif kind.startswith("vadd:"): new = re.sub(r"(f_[0-9A-F]{8}\(g\);)", rf"{{ t60_vadd v_(c.r[3], c.r[{kind[5:]}]); \1 }}", l, count=1)

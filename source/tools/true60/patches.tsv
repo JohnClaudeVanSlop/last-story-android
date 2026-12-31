@@ -1720,4 +1720,101 @@
 804579A0	share	C: read (shares.py): a place drawn to its goal, 0.15 a step
 8045DFB0	share	C: read (shares.py): a place drawn after a figure, 0.05 a step
 80526E70	share	C: read (shares.py): a place drawn to its goal, 0.2 a step
-803D7B18	half	C: read (own.tsv): a mark over a figure goes over to its new place, the old one's part less by 0.2 a step
+803D7B18	whole	C: read (own.tsv, again 31 Dec): a mark over a figure goes over to its new place, the old one's part less by 0.2 a step
+8024551C	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+8024E720	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802536E0	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802716C0	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+80274FB4	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+80280F64	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+80286BD4	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802AA938	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802B67BC	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802CC144	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802CCF80	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802CFAA0	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802E5924	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802E82AC	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802F58FC	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802F5A34	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+802FB404	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+80301314	amount	C: read (31 Dec): a defeated enemy lies, vanishes and is taken away: steps counted down (+1434)
+80245524	event	C: the same: what happens at one count of it, once
+8024E728	event	C: the same: what happens at one count of it, once
+802536E8	event	C: the same: what happens at one count of it, once
+802716C8	event	C: the same: what happens at one count of it, once
+80280F6C	event	C: the same: what happens at one count of it, once
+80286BDC	event	C: the same: what happens at one count of it, once
+802AA940	event	C: the same: what happens at one count of it, once
+802B67C4	event	C: the same: what happens at one count of it, once
+802F5904	event	C: the same: what happens at one count of it, once
+802F5A3C	event	C: the same: what happens at one count of it, once
+802FB40C	event	C: the same: what happens at one count of it, once
+8030131C	event	C: the same: what happens at one count of it, once
+802CCEE4	event	C: the same: what happens at one count of it, once
+802CCEF8	event	C: the same: what happens at one count of it, once
+802CF9F0	event	C: the same: what happens at one count of it, once
+802CFA04	event	C: the same: what happens at one count of it, once
+8024A580	amount	C: read (31 Dec): the wait before a defeated enemy's effects (+14b4)
+8024A508	eventl	C: read (31 Dec): then one effect a step, +14b0 of them: on whole steps only
+80454794	share	C: read (31 Dec): the same share as at 804545F8, its second use
+80388EAC	share	C: read (31 Dec): the camera goes over to its place, by a share that rises: count / 10
+80388F74	share	C: read (31 Dec): the same, falling: 1 - count / 10
+8045E088	share	C: read (31 Dec): turns to its goal by a fixed share a step
+80333FC0	share	C: read (31 Dec): turns to its goal by a fixed share a step
+8033470C	share	C: read (31 Dec): turns to its goal by a fixed share a step
+80355120	share	C: read (31 Dec): turns to its goal by a fixed share a step
+8019666C	share	C: read (31 Dec): turns to its goal by a fixed share a step
+8019786C	share	C: read (31 Dec): turns to its goal by a fixed share a step
+801C9DA0	share	C: read (31 Dec): turns to its goal by a fixed share a step
+80387FA4	rela:0.3	C: read (31 Dec): the camera's turn, 0.3 of the way a step; the turn stays kept per 1/30 s (+96C)
+803D7B10	keepc	C: read (31 Dec): a mark over a figure goes over to its new place: the old one's part, falling by 0.2 a step
+803D7B1C	keepc	C: the same
+803D7B28	keepc	C: the same
+801158AC	share	C: read (31 Dec): a place drawn to its goal by +3b0, like 80115C20
+80115A14	share	C: read (31 Dec): a place drawn to its goal by +3b0, like 80115C20
+801C9C9C	amount	C: read (31 Dec): a glide of 8 steps
+803830F8	amount	C: read (31 Dec): the camera changes over 6 steps (its twin: 80384224)
+803D45E8	amount	C: read (31 Dec): a fade on the screen, up to 20
+803D4604	amount	C: read (31 Dec): the same, down to 0
+803CE610	amount	C: read (31 Dec): a number on the screen runs to its goal, one a step
+803CE630	amount	C: read (31 Dec): the same, upwards
+800E3014	amount	C: read (31 Dec): a time that blocks (+14a4; its twin: 800E3020)
+80180B14	amount	C: read (31 Dec): a wait (its partner: 8018133C)
+80180BF0	amount	C: read (31 Dec): a wait (its partner: 8018133C)
+8046A8C0	amount	C: read (31 Dec): a wait of 10 steps
+8046A8CC	amount	C: read (31 Dec): a wait of 10 steps
+8028D4C4	amount	C: read (31 Dec): a time up to a stored number (its twin: 8028C898)
+802979F4	amount	C: read (31 Dec): the same shape as 8028C898 (+15b8)
+80422DC8	amount	C: seen in play: 60 steps at 30 and 60 at 60, half the time
+803CFAF4	amount	C: read (31 Dec): how long a message stays on the screen
+802BDF48	amount	C: read (31 Dec): a pulsing, the sine of a count
+804C16E4	amount	C: read (31 Dec): a menu waits 30 steps before it moves
+8040C038	amount	C: read (31 Dec): steps to the next turn drawn by chance (+41c)
+8040C5E0	amount	C: read (31 Dec): the same, second kind
+8040CCFC	amount	C: read (31 Dec): the same, third kind
+8041D604	amount	C: read (31 Dec): a stored step waits (+27c)
+8041D614	amountc	C: read (31 Dec): and then lasts (+280)
+8031BC80	amount	C: read (31 Dec): a figure's time, counted down (+1530)
+8018049C	amount	C: read (31 Dec): slower for some steps (+14d8, 0.85 of the speed)
+80251508	amount	C: read (31 Dec): an effect's time, 60 steps from its last cause (+1540)
+8010FB24	amount	C: read (31 Dec): a thing's time left (+98)
+802295E8	amount	C: read (31 Dec): the wait between two states (+114)
+800EA1A0	amount	C: read (31 Dec): steps the figure is held up (> 1)
+800EA16C	len	C: read (31 Dec): held up = moved less than 0.2 in a step
+8056726C	amount	C: read (31 Dec): the same for the others (> 3)
+8056721C	len	C: read (31 Dec): the same, less than 0.1 in a step
+8013FB2C	amount	C: read (31 Dec): steps without ground ahead (> 1)
+80549B9C	amount	C: read (31 Dec): how long a figure cannot get on, up to 150 steps
+80549BF0	amount	C: read (31 Dec): how long a figure cannot get on, up to 150 steps
+80549C08	amount	C: read (31 Dec): the same, three less a step
+80549CB4	amount	C: read (31 Dec): how long it does the same, up to 45 steps
+80549CD4	amount	C: read (31 Dec): how long it does the same, up to 45 steps
+80122390	amount	C: read (31 Dec): how long a button is held (10 and 8 steps make a long press)
+8012240C	amount	C: read (31 Dec): how long a button is held (10 and 8 steps make a long press)
+801232DC	event	C: the same: the long press is noticed once
+80123308	event	C: the same: the long press is noticed once
+80123988	event	C: the same: the long press is noticed once
+80123A3C	event	C: the same: the long press is noticed once
+80123670	event	C: the same: the long press is noticed once
+80123AF0	event	C: the same: the long press is noticed once

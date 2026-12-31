@@ -9,6 +9,7 @@ extern bool g_t60_half;                                  // the shares and facto
 // TLS_60FIX (tls.cpp) turns the causes on one by one: 1 whole counters, 2 fixed parts, 4 shares and factors.
 static PPC_INLINE double t60_len(double v) { return (double)(float)(v * g_t60_len); }
 static PPC_INLINE double t60_part(double v) { return (double)(float)(v * g_t60_sum); }
+static PPC_INLINE double t60_whole(double v) { return g_t60_tick ? v : 0; }
 static PPC_INLINE double t60_nth(double n) { return !g_t60_half ? n : g_t60_tick ? 2 * n : 2 * n + 1; }
 static PPC_INLINE uint32_t t60_count(uint32_t n) { return n & g_t60_tick; }
 static inline double t60_share(double k) { return !g_t60_half || !(k > 0 && k < 1) ? k : (double)(float)(1 - std::sqrt(1 - k)); }
