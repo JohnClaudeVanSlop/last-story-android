@@ -3,11 +3,25 @@
 //                     stick points at one); with no enemy it walks about. The party's health is kept full.
 //   TLS_HUNT=2        the same, and never put beside an enemy when the way is not found (else after 12 s of no progress)
 //   TLS_WEAR=60       every enemy's health sinks from full to 2 % within so many seconds of the game near the leader: the later parts of a fight begin
+//   TLS_WEARTO=1      with TLS_WEAR: down to so many points and not to 2 %: nearly every blow, whoever strikes it, fells one (what the defeated do is seen)
+//   TLS_FELL=60       every so many steps (of 30 a second) one living enemy has no health left, a kind not yet seen first: the game's own way from there on, every step of it in fell.tsv
+//   TLS_FELLAS=80245340,...  with TLS_FELL: the felled vanish by another kind's function, the next of these for each (kinds that no place shows)
+//   TLS_FELLFX=8      with TLS_FELL: a felled one of kind 002 has so many of its own effects (+14B0) to give when it vanishes
+//   TLS_WAKE=6       the so many living enemies nearest to the leader are switched on and take part: a place started without its story keeps them off (31 Dec), and nothing of their fighting is seen
 //   TLS_MIX=1         in a fight also guard, roll, crossbow, abilities, all by chance (the number is the seed)
 // What the game knows (seen in quick saves, port/tools/snapram): every figure is a task with "XTASKTAG" at +8, its class by the
 // vtable at +0 (PlayerTask, EnemyTask, NpcTask, EmNNN.. for single kinds), where it stands at +528, what it does at +55C, its health
 // (a float) at +7D8 and the most at +880.
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <cctype>
+#include <windows.h>
+#undef near
+#undef far
+#endif
 #include "spots.h"
+#include "ppc.h"
 #include "rt.h"
 #include "video.h"
 #include <algorithm>
@@ -21,9 +35,13 @@
 #ifdef TLS_TRUE60
 extern uint32_t g_t60_tick;
 #endif
+PPCFunc ppc_lookup(uint32_t addr);
 namespace {
 const int how = std::getenv("TLS_HUNT") ? std::atoi(std::getenv("TLS_HUNT")) : 0;
 const int wear = std::getenv("TLS_WEAR") ? std::atoi(std::getenv("TLS_WEAR")) : 0;
+const float wear_to = std::getenv("TLS_WEARTO") ? (float)std::atof(std::getenv("TLS_WEARTO")) : 0;
+const uint32_t fell = std::getenv("TLS_FELL") ? (uint32_t)std::atoi(std::getenv("TLS_FELL")) : 0;
+const uint32_t wake = std::getenv("TLS_WAKE") ? (uint32_t)std::atoi(std::getenv("TLS_WAKE")) : 0;
 const uint32_t mix = std::getenv("TLS_MIX") ? (uint32_t)std::atoi(std::getenv("TLS_MIX")) : 0;
 enum Kind { NOTHING, PLAYER, ENEMY, OTHER };
 float num(uint32_t a) { uint32_t v = ld32(a); float x; std::memcpy(&x, &v, 4); return x; }
@@ -65,6 +83,80 @@ void pad(ClassicState& k) {
 constexpr float kPi = 3.14159265f;
 float turn(float a) { while (a > kPi) a -= 2 * kPi; while (a < -kPi) a += 2 * kPi; return a; }
 
+std::string name_of(uint32_t at) { const uint32_t q = ld32(ld32(ld32(at))); std::string s; for (uint32_t i = 0; rom(q & ~3u) && i < 60 && ld8(q + i); ++i) s += (char)ld8(q + i); return s; }
+// step, address, kind, +58C (2: defeated), +1434 (the count until it is taken away), +14B0, +2E4 (its movement's time), +12A4 (flags: 8000 = may be taken away), health
+void fell_note() {
+    static FILE* f = std::fopen("fell.tsv", "wb"); static uint32_t m = 0; ++m;
+    if (f) for (const Who& w : figures) if (w.kind == ENEMY && same(w) && (ld32(w.at + 0x58C) == 2 || num(w.at + 0x7D8) <= 0))
+        std::fprintf(f, "%u\t%08X\t%s\t%d\t%d\t%d\t%g\t%08X\t%g\n", m, w.at, name_of(w.at).c_str(), (int)ld32(w.at + 0x58C), (int)ld32(w.at + 0x1434), (int)ld32(w.at + 0x14B0), (double)num(w.at + 0x2E4), ld32(w.at + 0x12A4), (double)num(w.at + 0x7D8));
+    if (f && m % 30 == 0) std::fflush(f);
+}
+void fell_flags(uint32_t n) {                          // what keeps a figure still: its task's flags (+38: 1 paused, 2 begun, 4 off), those of the tasks above it, +5C0, +12A4, +14A8, its target
+    static uint32_t told = 0; if (n < 750 || n % 300 || told > 60) return;
+    for (const Who& w : figures) if (same(w) && ++told <= 60) {
+        std::string up; uint32_t t = ld32(w.at + 0x14); for (int i = 0; i < 5 && t >= 0x80000000u && t < 0x94000000u; ++i) { char b[32]; std::snprintf(b, sizeof b, " %08X:%X", t, ld32(t + 0x38)); up += b; t = ld32(t + 0x14); }
+        rt_log("hunt: flags step %u, %s %08X +38 %X +5C0 %X +12A4 %08X +14A8 %08X +54C %08X +D18 %X +D1C %X +2E4 %g above%s", n, name_of(w.at).c_str(), w.at, ld32(w.at + 0x38), ld32(w.at + 0x5C0), ld32(w.at + 0x12A4), ld32(w.at + 0x14A8), ld32(w.at + 0x54C), ld32(w.at + 0xD18), ld32(w.at + 0xD1C), (double)num(w.at + 0x2E4), up.c_str());
+    }
+}
+// A place started without its story keeps its enemies switched off: they are woken first (as those are that take part: not off, shown, the leader for a target), and 30 steps later the blow falls.
+void fell_wake(uint32_t at, uint32_t leader) { st32(at + 0x38, ld32(at + 0x38) & ~4u); st32(at + 0x5C0, ld32(at + 0x5C0) | 1); st32(at + 0xD18, 1); if (!ld32(at + 0xD1C)) st32(at + 0xD1C, leader); }
+std::vector<uint32_t> awake; uint32_t awake_for = 0;
+void fell_keep() {                                     // at every step of the game, at 60 too: it switches them off again itself
+    for (uint32_t a : awake) if (same({a, ENEMY})) { if (ld32(a + 0x58C) != 2) fell_wake(a, awake_for); else { st32(a + 0x38, ld32(a + 0x38) & ~4u); st32(a + 0xD18, 1); if (!ld32(a + 0xD1C)) st32(a + 0xD1C, awake_for); } }
+}
+void wake_near(uint32_t n, uint32_t leader) {
+    awake_for = leader; if (n % 15) return;
+    std::vector<std::pair<float, uint32_t>> v;
+    for (const Who& w : figures) if (w.kind == ENEMY && same(w) && num(w.at + 0x7D8) > 0 && ld32(w.at + 0x55C)) v.push_back({std::hypot(num(w.at + 0x528) - num(leader + 0x528), num(w.at + 0x530) - num(leader + 0x530)), w.at});
+    std::sort(v.begin(), v.end()); if (v.size() > wake) v.resize(wake);
+    static uint32_t told = 0;
+    for (auto& [d, a] : v) if (std::find(awake.begin(), awake.end(), a) == awake.end()) { if (told++ < 60) rt_log("hunt: step %u, %s (%08X) is woken, %.0f away, it was %s", n, name_of(a).c_str(), a, d, ld32(a + 0x38) & 4 ? "off" : "on"); awake.push_back(a); }
+    std::erase_if(awake, [](uint32_t a) { return !same({a, ENEMY}); });
+}
+// The functions by which the kinds vanish (the class table's slot EC or F0): count +1434 down after the last movement, then release.
+const uint32_t vanish[] = {0x80245340, 0x8024A4A0, 0x8024E690, 0x80253684, 0x80271654, 0x80274F54, 0x80280EF8, 0x80286B78, 0x802AA89C, 0x802B6758, 0x802CC0F4, 0x802CCE94, 0x802CF9AC, 0x802E58C8, 0x802E8250, 0x802F58A0, 0x802F59D8, 0x802FB39C, 0x803012AC};
+uint32_t vanish_slot(uint32_t at) { for (uint32_t s : {0xECu, 0xF0u}) for (uint32_t v : vanish) if (ld32(ld32(at) + s) == v) return ld32(at) + s; return 0; }
+std::vector<uint32_t> fell_as() { std::vector<uint32_t> v; if (const char* e = std::getenv("TLS_FELLAS")) for (char* q = const_cast<char*>(e); *q; ) { v.push_back((uint32_t)std::strtoul(q, &q, 16)); while (*q && !std::isxdigit((unsigned char)*q)) ++q; } return v; }
+extern std::vector<uint32_t> awake;
+void fell_001() {                                      // kind 001 vanishes in its own step function, in its state 2 only: put there once, its movement at the end while the count runs
+    static std::vector<uint32_t> had;
+    for (uint32_t a : awake) if (same({a, ENEMY}) && num(a + 0x7D8) <= 0 && (ld32(ld32(a) + 0xF0) == 0x80245340 || ld32(ld32(a) + 0xEC) == 0x80245340)) {
+        if (std::find(had.begin(), had.end(), a) == had.end()) { had.push_back(a); st32(a + 0x58C, 2); st32(a + 0x1434, 45); }
+        if (ld32(a + 0x58C) == 2 && !(ld32(a + 0x12A4) & 0x8000)) put(a + 0x2E4, 1000);
+    }
+}
+void fell_effects() {                                  // as soon as its count has begun
+    static const int fx = std::getenv("TLS_FELLFX") ? std::atoi(std::getenv("TLS_FELLFX")) : 0; static std::vector<uint32_t> had;
+    if (fx) for (const Who& w : figures) if (w.kind == ENEMY && same(w) && ld32(w.at + 0x58C) == 2 && ld32(w.at + 0x1434) == 25 && ld32(ld32(w.at) + 0xF0) == 0x8024A4A0 && std::find(had.begin(), had.end(), w.at) == had.end()) { had.push_back(w.at); st32(w.at + 0x14B0, fx); st32(w.at + 0x14B4, 5); }
+}
+void fell_one(uint32_t n, uint32_t leader) {
+    static const std::vector<uint32_t> as = fell_as(); static size_t nth = 0;
+    static std::unordered_map<std::string, int> done; static uint32_t next = 0; awake_for = leader;
+    if (n % fell == 0) {
+        int least = 1 << 30; next = 0;
+        for (const Who& w : figures) if (w.kind == ENEMY && same(w) && num(w.at + 0x7D8) > 0 && ld32(w.at + 0x58C) != 2 && ld32(w.at + 0x55C) && std::find(awake.begin(), awake.end(), w.at) == awake.end() && (as.empty() || vanish_slot(w.at))) { const int k = done[name_of(w.at)]; if (k < least) least = k, next = w.at; }
+        if (!next || (as.empty() ? least >= 4 : nth >= as.size())) { next = 0; return; }
+        awake.push_back(next); ++done[name_of(next)]; fell_wake(next, leader); rt_log("hunt: step %u, %s (%08X) is woken", n, name_of(next).c_str(), next);
+    }
+    if (n % fell != 30 || !next || !same({next, ENEMY})) return;
+    const uint32_t who = next; next = 0;
+    if (!as.empty() && (vanish_slot(who) & 3) == 0 && (ld32(vanish_slot(who)) == 0x802CCE94 || ld32(vanish_slot(who)) == 0x802CF9AC || nth)) {      // kinds 209 keep the effect they vanish with at +1528, 308 at +15AC, 204Mp at +153C: put where the borrowed function looks
+        const uint32_t to = as[nth] == 0x802B6758 ? 0x153C : as[nth] == 0x802F58A0 || as[nth] == 0x802F59D8 ? 0x15AC : 0;
+        if (as[nth] == 0x802F59D8) st32(who + 0x1594, 1);        // this kind gets up again the first time
+        for (uint32_t k = 0; to && k < 0x14; k += 4) st32(who + to + k, ld32(who + 0x1528 + k));
+    }
+    if (!as.empty()) { st32(vanish_slot(who), as[nth]); rt_log("hunt: step %u, %08X vanishes by %08X", n, who, as[nth]); ++nth; }
+    put(who + 0x7D8, 0); st32(who + 0x7E0, ld32(who + 0x7E0) | 0x20); rt_log("hunt: step %u, %s (%08X) is felled", n, name_of(who).c_str(), who);
+    if (PPCFunc f = ppc_lookup(ld32(ld32(who) + 0x40)); f && t_ppc) {        // the kind's own answer to a blow that leaves no health (80151424), with an empty blow of 1 point
+        static PPCContext c; c = *t_ppc; const uint32_t hit = (c.r[1] - 0x800) & ~31u;
+        for (uint32_t k = 0; k < 0x400; k += 4) st32(hit + k, 0);
+        st32(hit + 0x68, 1); st32(hit + 8, hit + 0x200);
+#ifdef _WIN32
+        static const bool nil = VirtualAlloc(g_mem, 0x2000, MEM_COMMIT, PAGE_READONLY) != nullptr; (void)nil;       // nothing at 0: read as 0
+#endif
+        c.r[1] = hit - 0x100; c.r[3] = who; c.r[4] = hit; f(c);
+    }
+}
 void step(bool cutscene) {
     static uint32_t n = 0, target = 0, since = 0, told = 0, fallen = 0, put_there = 0, hits = 0, walked = 0;
     static float ox = 0, oz = 0, yaw = 0, best = 1e9f, side = 0, full = 0, way = 0;
@@ -72,6 +164,7 @@ void step(bool cutscene) {
     static bool have_yaw = false;
     static uint32_t out = 0, quiet = 0;
     static std::unordered_map<uint32_t, uint32_t> left;       // given up until this step
+    if ((fell || wake) && !cutscene) { fell_effects(); fell_001(); fell_note(); fell_keep(); }
 #ifdef TLS_TRUE60
     if (!g_t60_tick) return;                           // at 60 the hunter thinks at every second step: its waits last as long
 #endif
@@ -92,6 +185,7 @@ void step(bool cutscene) {
     }
     scene = 0;
     if (n % 15 == 0 || figures.empty()) look();
+    if (fell) fell_flags(n);
     static uint32_t led = 0;                           // the one the player leads has 1 at +55C, the others' own minds 2 and more
     uint32_t me = 0, first = 0;
     for (const Who& w : figures) if (w.kind == PLAYER && same(w)) {
@@ -106,14 +200,14 @@ void step(bool cutscene) {
     static double lost = 0; static uint32_t bursts = 0, drops = 0, dead = 0;
     for (const Who& w : figures) if (w.kind == ENEMY && same(w)) {
         const float h = num(w.at + 0x7D8); auto [it, fresh] = health.try_emplace(w.at, h, 0u); auto& [was, when] = it->second;
-        if (!fresh && h < was - 0.01f && was < 1e6f && h > -1e6f) { lost += was - std::max(h, 0.f); ++drops; if (!when || n - when > 10) ++bursts; when = n; if (was > 0 && h <= 0) ++dead; }
+        if (!fresh && h < was - 0.01f && was < 1e6f && h > -1e6f) { lost += was - std::max(h, 0.f); ++drops; if (!when || n - when > 10) ++bursts; when = n; if (was > 0 && h <= 0) { ++dead; const uint32_t q = ld32(ld32(ld32(w.at))); std::string s; for (uint32_t i = 0; rom(q & ~3u) && i < 60 && ld8(q + i); ++i) s += (char)ld8(q + i); rt_log("hunt: step %u, %s falls", n, s.c_str()); } }
         was = h;
         if (wear) {                                    // full health and steps near the leader, by figure; a figure's place in memory can be used again: more health than before is a new one
             static std::unordered_map<uint32_t, std::pair<float, uint32_t>> begun;
             auto [b, first_seen] = begun.try_emplace(w.at, h, 0u);
             if (!first_seen && h > b->second.first + 0.5f) b->second = {h, 0};
             if (std::hypot(num(w.at + 0x528) - ox, num(w.at + 0x530) - oz) < 300) ++b->second.second;       // only while the leader is near: a fight has not begun before
-            const float part = std::max(0.02f, 1.f - b->second.second / (30.f * wear)), most_now = b->second.first * part;
+            const float part = std::max(wear_to > 0 ? 0.f : 0.02f, 1.f - b->second.second / (30.f * wear)), most_now = std::max(b->second.first * part, std::min(wear_to, b->second.first));
             if (h > most_now && h > 0 && h < 1e6f) { put(w.at + 0x7D8, most_now); was = most_now; if (w.at == target) full = std::min(full, most_now); }
         }
     }
@@ -121,6 +215,8 @@ void step(bool cutscene) {
     if (me && me != led) { led = me; have_yaw = false; ox = num(me + 0x528); oz = num(me + 0x530); }
     active = me != 0;
     if (!me) return;
+    if (fell) fell_one(n, me);
+    if (wake) wake_near(n, me);
     const float x = num(me + 0x528), z = num(me + 0x530), dx = x - ox, dz = z - oz, went = std::hypot(dx, dz);
     ox = x; oz = z;
     if (went < 20) way += went;

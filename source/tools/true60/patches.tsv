@@ -281,7 +281,6 @@
 80145884	half	C: character: - 0.2 a step
 80147724	half	C: character: - 1/90 a step
 801B3D70	share	C: ability: 0.4 of the way a step
-801B3D74	share	C: ability: 0.3 of the way a step
 8011E7A4	half	C: character: a stored part a step
 801F4414	half	C: signs: animation, a stored part a step
 801F44A4	half	C: signs: animation, a stored part a step
@@ -1766,7 +1765,7 @@
 80355120	share	C: read (31 Dec): turns to its goal by a fixed share a step
 8019666C	share	C: read (31 Dec): turns to its goal by a fixed share a step
 8019786C	share	C: read (31 Dec): turns to its goal by a fixed share a step
-801C9DA0	share	C: read (31 Dec): turns to its goal by a fixed share a step
+801C9DA0	whole	C: read, tested alone (31 Dec): sitting down, a turn of an eighth of the WHOLE way in each of 8 steps (goal - start, not what is left): as its place, on whole steps
 80387FA4	rela:0.3	C: read (31 Dec): the camera's turn, 0.3 of the way a step; the turn stays kept per 1/30 s (+96C)
 803D7B10	keepc	C: read (31 Dec): a mark over a figure goes over to its new place: the old one's part, falling by 0.2 a step
 803D7B1C	keepc	C: the same
