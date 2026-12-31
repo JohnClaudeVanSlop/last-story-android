@@ -1,17 +1,18 @@
 # port/tools/android/kit.py: assets/kit.zip and the three programs, from the unpacked Termux packages. Only what is needed.
 import sys,os,re,io,subprocess,zipfile
 usr,clang,ndk,runtime,profile,out=sys.argv[1:7]
-os.makedirs(out,exist_ok=True); probe=os.path.join(out,'probe.cpp'); open(probe,'w').write('#include "ppc.h"\n#include "part.h"\n')
+os.makedirs(out,exist_ok=True); probe=os.path.join(out,'probe.cpp'); open(probe,'w').write('#include "t60.h"\n#include "part.h"\n')
 inc=[('cxx',usr+'/include/c++/v1'),('res',usr+'/lib/clang/21/include'),('arch',usr+'/include/aarch64-linux-android'),('sys',usr+'/include')]
 a=[clang,'--target=aarch64-none-linux-android33','-std=c++20','-DWIIKIT_SPLIT=1','-DWIIKIT_PART=1','-march=armv8.2-a','-nostdinc','-nostdinc++']
 for _,p in inc: a+=['-isystem',p]
-dep=subprocess.run(a+['-I',runtime,'-M',probe],capture_output=True,text=True,check=True).stdout
+t60=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/true60'
+dep=subprocess.run(a+['-I',runtime,'-I',t60,'-M',probe],capture_output=True,text=True,check=True).stdout
 names=[x.replace('\\ ',' ').replace('\\','/') for x in re.split(r'(?<!\\)\s+',dep.split(':',1)[1].replace('\\\n',' ')) if x and x!='\\']
 z=zipfile.ZipFile(os.path.join(out,'kit.zip'),'w',zipfile.ZIP_DEFLATED,compresslevel=9); n=0
 norm=lambda p:p.replace('\\','/').lower()
 for f in names:
     if norm(f)==norm(probe): continue
-    for k,p in inc+[('port',runtime)]:
+    for k,p in inc+[('port',runtime),('port',t60)]:
         if norm(f).startswith(norm(p)+'/'): z.write(f,f'{k}/{f[len(p)+1:]}'); n+=1; break
     else: raise SystemExit('a header from elsewhere: '+f)
 z.write(runtime+'/part.cpp','port/part.cpp')
@@ -26,7 +27,7 @@ for to,f in real.items(): z.write(f'{usr}/lib/{f}','lib/'+to)
 z.write(ndk+'/sysroot/usr/lib/aarch64-linux-android/33/libc.so','libc.so'); z.write(profile,'speed.profdata')
 z.writestr('flags.txt',' '.join(['--driver-mode=g++','--target=aarch64-linux-android33','-std=c++20','-O2','-DNDEBUG','-DWIIKIT_SPLIT=1','-fPIC','-ffp-contract=off','-g0','-march=armv8.2-a','-mtune=cortex-a710',
  '-ffunction-sections','-fdata-sections','-fstack-protector-strong','-fvisibility=hidden','-fvisibility-inlines-hidden','-fno-exceptions' if False else '-Wno-everything','-fprofile-instr-use=@KIT@/speed.profdata','-nostdinc','-nostdinc++',
- '-isystem','@KIT@/cxx','-isystem','@KIT@/res','-isystem','@KIT@/arch','-isystem','@KIT@/sys','-I@KIT@/port'])+'\n')
+ '-isystem','@KIT@/cxx','-isystem','@KIT@/res','-isystem','@KIT@/arch','-isystem','@KIT@/sys','-I@KIT@/port','-include','@KIT@/port/t60.h'])+'\n')
 # Python: its own library as one unpacked zip (read without zlib), its compiled parts, and ours: the disc reader and the translator (phone/)
 std=usr+'/lib/python3.14'; b=io.BytesIO()
 with zipfile.ZipFile(b,'w',zipfile.ZIP_STORED) as s:
@@ -45,6 +46,8 @@ for f in sorted(os.listdir(wk+'/recomp')):
     if f.endswith('.py'): z.write(f'{wk}/recomp/{f}',f'py/ours/wiikit/recomp/{f}')
 z.write(runtime+'/hooks.txt','py/ours/wiikit/runtime/hooks.txt'); z.write(here+'/phone/phone.py','py/ours/phone.py')
 for f in ('tls-hooks','resume','called','savers'): z.write(f'{tools}/{f}.txt',f'py/ours/{f}.txt')
+z.write(t60+'/patch60.py','py/ours/true60/patch60.py')         # true 60: the corrections without their reasons
+z.writestr('py/ours/true60/patches.tsv',''.join('\t'.join(l.split('\t')[:2])+'\n' for l in open(t60+'/patches.tsv',encoding='utf-8').read().split('\n') if re.match(r'[0-9A-F]{8}\t',l)))
 b=os.path.dirname(os.path.dirname(out.rstrip('/\\'))); z.write(b+'/names.tsv','py/ours/names.tsv')
 import hashlib; z.writestr('py/ours/maindol.sha256',hashlib.sha256(open(b+'/extract/sys/main.dol','rb').read()).hexdigest()+'\n')
 z.close(); os.remove(probe)

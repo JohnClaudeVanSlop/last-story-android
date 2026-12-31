@@ -4,7 +4,9 @@
 #   -Beside FILE: another libmain.so goes in as libolder.so, to compare two versions (run.ps1 -Extra '--es lib older'). Not for playing.
 # Every build carries the same Android version number (1000000): so each can be installed over each, an older one over a newer
 # one too, without uninstalling. What tells them apart is the name: VERSION.txt, the commit and the time.
-# Two apps come out, the same but for the name: laststory.apk to play, laststory-test.apk (org.laststory.port.test, no icon) for tests.
+# Two apps come out, the same but for the name: laststory.apk to play, laststory-test.apk (org.laststory.port.test) for tests.
+# The test app has an icon only if build\apk\test-icon.png is there (432 x 432, the middle 288 is seen): the user's own picture, for their devices only;
+# it goes into no repository, not into laststory.apk, and with -Kit not into any app.
 #   ./apk.ps1 -Keep           what was just built and tested is kept as "last good" (build\apk\good); duo.ps1 -LastGood installs it
 #   -Commit C                  the wiikit commit -LibDir was built from, for the name, when another branch is checked out
 #   -Kit DIR                    with the compiler (kit.py) and a libmain.so that holds nothing of the game (android.cmake, SPLIT): the device makes the game part
@@ -56,9 +58,17 @@ Invoke-Tool 'aapt2 compile' { & "$bt\aapt2.exe" compile --dir "$app\res" -o "$w\
 $mf = [IO.File]::ReadAllText("$app\AndroidManifest.xml"); if ($Kit) { $mf = $mf.Replace('extractNativeLibs="false"', 'extractNativeLibs="true"') }      # programs can only be run from there
 $Friends = 'io.github.johnclaudevanslop.laststory'; [IO.File]::WriteAllText("$w\AndroidManifest.xml", $mf); $as = if ($Kit) { @('--rename-manifest-package', $Friends, '--version-name', $num) } else { @('--version-name', $name) }
 Invoke-Tool 'aapt2 link' { & "$bt\aapt2.exe" link -o "$w\base.apk" -I $jar --manifest "$w\AndroidManifest.xml" --version-code $Version @as -A "$w\assets" "$w\res.zip" }
-$tm = $mf.Replace('<category android:name="android.intent.category.LAUNCHER" />', '').Replace('android:label="@string/app_name"', 'android:label="Last Story TEST"')
+$tm = $mf.Replace('android:label="@string/app_name"', 'android:label="Last Story TEST"'); $tr = @("$w\res.zip")
+if (!$Kit -and (Test-Path "$b\apk\test-icon.png")) {
+    New-Item -ItemType Directory -Force "$w\testres\drawable-nodpi", "$w\testres\mipmap-anydpi-v26", "$w\testres\values" | Out-Null
+    Copy-Item "$b\apk\test-icon.png" "$w\testres\drawable-nodpi\test_icon_front.png"
+    [IO.File]::WriteAllText("$w\testres\values\test.xml", '<?xml version="1.0" encoding="utf-8"?><resources><color name="test_icon_back">#FFFFFF</color></resources>')
+    [IO.File]::WriteAllText("$w\testres\mipmap-anydpi-v26\test_icon.xml", '<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/test_icon_back" /><foreground android:drawable="@drawable/test_icon_front" /></adaptive-icon>')
+    Invoke-Tool 'aapt2 compile, the test icon' { & "$bt\aapt2.exe" compile --dir "$w\testres" -o "$w\testres.zip" }
+    $tm = $tm.Replace('android:icon="@drawable/icon"', 'android:icon="@mipmap/test_icon"'); $tr += "$w\testres.zip"
+} else { $tm = $tm.Replace('<category android:name="android.intent.category.LAUNCHER" />', '') }
 [IO.File]::WriteAllText("$w\AndroidManifest.xml", $tm)
-Invoke-Tool 'aapt2 link' { & "$bt\aapt2.exe" link -o "$w\test.apk" -I $jar --manifest "$w\AndroidManifest.xml" --rename-manifest-package org.laststory.port.test --version-code $Version --version-name $name -A "$w\assets" "$w\res.zip" }
+Invoke-Tool 'aapt2 link' { & "$bt\aapt2.exe" link -o "$w\test.apk" -I $jar --manifest "$w\AndroidManifest.xml" --rename-manifest-package org.laststory.port.test --version-code $Version --version-name $name -A "$w\assets" @tr }
 $src = Get-ChildItem "$app\java" -Recurse -Filter *.java | ForEach-Object FullName
 Invoke-Tool 'javac' { & javac.exe -nowarn -Xlint:-options --release 11 -classpath "$jar;$sdl\share\java\SDL3\SDL3-3.4.22.jar" -d "$w\classes" $src }
 $classes = Get-ChildItem "$w\classes" -Recurse -Filter *.class | ForEach-Object FullName

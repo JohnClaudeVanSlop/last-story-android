@@ -157,6 +157,7 @@ final class Setup {
             boolean yes = value.equalsIgnoreCase("yes");
             switch (name) {
                 case "in-between": Os.setenv("WIIKIT_INBETWEEN", yes ? "1" : "0", true); break;
+                case "true-60": Os.setenv("TLS_60", yes ? "1" : value.equalsIgnoreCase("room") ? "2" : "0", true); break;
                 case "even-motion": Os.setenv("WIIKIT_IBHOLD", yes ? "1" : "0", true); break;
                 case "pixel-shift": Os.setenv("WIIKIT_PIXELSHIFT", yes ? "1" : "0", true); break;
                 case "face-buttons": Os.setenv("WIIKIT_FACE", value.equalsIgnoreCase("position") ? "position" : "label", true); break;

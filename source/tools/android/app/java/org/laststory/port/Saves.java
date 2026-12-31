@@ -75,7 +75,7 @@ final class Saves {
         try {
             wipe(dir);
             if (!dir.mkdirs()) { a.sign("Not saved: the folder could not be made."); end(); return; }
-            if (dir.getUsableSpace() < ROOM) { a.sign("Not saved: less than 200 MB free on the Duo."); wipe(dir); end(); return; }
+            if (dir.getUsableSpace() < ROOM) { a.sign("Not saved: less than 200 MB free on the device."); wipe(dir); end(); return; }
             String s = describe("quick");
             Setup.write(new File(dir, "info.txt"), s);
             making = dir;
@@ -108,7 +108,7 @@ final class Saves {
         try {
             File all = home("critical");
             all.mkdirs();
-            if (all.getUsableSpace() < ROOM_CRITICAL) { a.sign("NOT kept: less than 500 MB free on the Duo. Make room, or delete an old one in the menu."); end(); return; }
+            if (all.getUsableSpace() < ROOM_CRITICAL) { a.sign("NOT kept: less than 500 MB free on the device. Make room, or delete an old one in the menu."); end(); return; }
             a.sign("Keeping this moment…");
             File dir = Report.begin(a, all, "critical moment");         // (says why, if not)
             if (dir == null) { end(); return; }
@@ -138,7 +138,7 @@ final class Saves {
                     wipe(old);
                     if (last.exists()) last.renameTo(old);
                     if (dir.renameTo(last)) wipe(old);
-                    a.sign("Loaded. What was before is in the menu, under Quick saves.");
+                    a.sign("Loaded. What was before is in the menu, under Quick Saves.");
                 } else { wipe(dir); a.sign("Not loaded: " + why + "."); }
             } else if (dir.getParentFile().getName().equals("critical")) {
                 if (ok) a.sign("Critical moment " + GameActivity.number(dir) + " kept."); else noState(dir, why);

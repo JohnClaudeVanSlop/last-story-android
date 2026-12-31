@@ -1,0 +1,1710 @@
+# address	kind	why   (patch60.py says what each kind does)
+800149F0	len	A: reads the speed
+800800FC	len	A: reads the speed
+800801E4	len	A: reads the speed
+800802D8	len	A: reads the speed
+8008039C	len	A: reads the speed
+80097F40	len	A: reads the speed
+800986DC	len	A: reads the speed
+80098E50	len	A: reads the speed
+80099260	len	A: reads the speed
+800D9594	len	A: reads the speed
+8010F780	len	A: reads the speed
+8010FF90	len	A: reads the speed
+8011DA20	len	A: reads the speed
+80121440	len	A: reads the speed
+8012EEAC	len	A: reads the speed
+8012EF88	len	A: reads the speed
+8012EFAC	len	A: reads the speed
+8013CC80	len	A: reads the speed
+801405C4	len	A: reads the speed
+801416D8	len	A: reads the speed
+8014270C	len	A: reads the speed
+80143920	len	A: reads the speed
+80164D40	len	A: reads the speed
+8017313C	len	A: reads the speed
+801738AC	len	A: reads the speed
+8018B634	len	A: reads the speed
+8018DD80	len	A: reads the speed
+8018E668	suma	C: a move's slow motion ends: the speed itself goes up by 0.2 a step (halved as it was read, it never came back over 0.4)
+8018E708	sumb	C: the same move's slow motion begins: down by 0.2 a step
+8019166C	len	A: reads the speed
+801916AC	len	A: reads the speed
+80191ED4	len	A: reads the speed
+80191F14	len	A: reads the speed
+80195508	sumb	C: a move's slow motion begins: the speed itself goes down by 0.05 a step
+80195B04	len	A: reads the speed
+80195B34	sumb	C: a move's slow motion begins: the speed itself goes down by 0.05 a step
+801990EC	len	A: reads the speed
+8019DA00	len	A: reads the speed
+801A3580	len	A: reads the speed
+801A5C04	len	A: reads the speed
+801A6390	len	A: reads the speed
+801A6D28	len	A: reads the speed
+801AAF08	len	A: reads the speed
+801AB15C	len	A: reads the speed
+801ACAA0	len	A: reads the speed
+801ACEB4	len	A: reads the speed
+801B22E4	len	A: reads the speed
+801B3D88	len	A: reads the speed
+801B7528	len	A: reads the speed
+801B7A54	len	A: reads the speed
+801BCC48	len	A: reads the speed
+801BD450	len	A: reads the speed
+801BE754	len	A: reads the speed
+801C0824	len	A: reads the speed
+801C113C	len	A: reads the speed
+801C1324	len	A: reads the speed
+801C1370	len	A: reads the speed
+801C1B78	len	A: reads the speed
+801C28B0	len	A: reads the speed
+801C649C	len	A: reads the speed
+801C9274	len	A: reads the speed
+801CA484	len	A: reads the speed
+801CA49C	len	A: reads the speed
+801CB7A8	len	A: reads the speed
+8022D0C4	len	A: reads the speed
+8023B08C	len	A: reads the speed
+80246634	len	A: reads the speed
+8024BF00	len	A: reads the speed
+8024BF30	len	A: reads the speed
+8024C0F0	len	A: reads the speed
+8024C140	len	A: reads the speed
+8026DD04	len	A: reads the speed
+8026EC78	len	A: reads the speed
+802B9014	len	A: reads the speed
+802BC5BC	len	A: reads the speed
+802BE354	len	A: reads the speed
+802BF040	len	A: reads the speed
+802BF88C	len	A: reads the speed
+802F0988	len	A: reads the speed
+802F0AB8	len	A: reads the speed
+80301A40	len	A: reads the speed
+80301A5C	len	A: reads the speed
+8031940C	len	A: reads the speed
+8031A5F8	len	A: reads the speed
+8031C688	len	A: reads the speed
+80320AA0	len	A: reads the speed
+80321434	len	A: reads the speed
+80324AF8	len	A: reads the speed
+80325408	len	A: reads the speed
+8032D244	len	A: reads the speed
+80334098	len	A: reads the speed
+80336590	len	A: reads the speed
+80352540	len	A: reads the speed
+8035271C	len	A: reads the speed
+80358008	len	A: reads the speed
+8035BE0C	len	A: reads the speed
+8035C664	len	A: reads the speed
+803D9BD8	len	A: reads the speed
+803F083C	len	A: reads the speed
+8041E37C	len	A: reads the speed
+80426634	len	A: reads the speed
+80441960	len	A: reads the speed
+8045AC94	len	A: reads the speed
+8045E834	len	A: reads the speed
+804620F8	len	A: reads the speed
+804629DC	len	A: reads the speed
+80488DCC	len	A: reads the speed
+80531844	len	A: reads the speed
+80531888	len	A: reads the speed
+80531928	len	A: reads the speed
+805319A0	len	A: reads the speed
+80567A28	len	A: reads the speed
+80568400	len	A: reads the speed
+8056C434	len	A: reads the speed
+80479AC0	mark	M: main loop
+80479B00	mark	M: main loop
+80479B38	mark	M: main loop
+80479B7C	mark	M: main loop
+80479BBC	mark	M: main loop
+80479BF4	mark	M: main loop
+80479C00	mark	M: main loop
+80479C08	mark	M: main loop
+80479C24	mark	M: main loop
+80479C34	mark	M: main loop
+80479C3C	mark	M: main loop
+80479C44	mark	M: main loop
+80479C64	mark	M: main loop
+80479C6C	mark	M: main loop
+80479C74	mark	M: main loop
+80479C9C	mark	M: main loop
+80479CA4	mark	M: main loop
+80479CAC	mark	M: main loop
+80479CD8	mark	M: main loop
+80479CE8	mark	M: main loop
+80479CF0	mark	M: main loop
+80479CF8	mark	M: main loop
+80479D08	mark	M: main loop
+80479D10	mark	M: main loop
+80479D18	mark	M: main loop
+80479D20	mark	M: main loop
+80479D48	mark	M: main loop
+80479D70	mark	M: main loop
+80479D8C	mark	M: main loop
+80479D94	mark	M: main loop
+80479DC8	mark	M: main loop
+80479DD8	mark	M: main loop
+80479DF0	mark	M: main loop
+80479E20	mark	M: main loop
+80479E2C	mark	M: main loop
+80479E38	mark	M: main loop
+80479E5C	mark	M: main loop
+80479E70	mark	M: main loop
+8009E128	draw	M: models drawn
+8009E190	draw	M: models drawn
+80680CF8	rnd	who draws random numbers, and how often
+800178D4	amount	C: whole counter: fn_80017128 stw r0, 4(r30)
+80029B8C	amount	C: whole counter: fn_80029B68 stw r3, 0x28(r31)
+80097700	amount	C: whole counter: fn_8009757C stw r0, 0x3bc(r29)
+800A41E8	amountc	C: whole counter: fn_800A2DE0 stw r0, 0x174(r31)
+800CE7C0	amount	C: whole counter: fn_800CE6E0 stw r0, 0x84(r30)
+800DE280	amount	C: whole counter: fn_800DDD18 stw r6, 0x3c58(r3)
+800DE52C	amount	C: whole counter: fn_800DDD18 stw r0, 0x3c9c(r21)
+800E3020	amount	C: whole counter: fn_800E2FE0 stw r0, 0x14a0(r3)
+800E45A0	amount	C: whole counter: fn_800E4278 stw r0, 0x143c(r22)
+800EA454	amount	C: whole counter: fn_800E9ED8 stw r0, 0xf08(r31)
+800EAD9C	amount	C: whole counter: fn_800EACEC stw r0, 0x1450(r31)
+800EAF74	amount	C: whole counter: fn_800EAECC stw r0, 0x1434(r31)
+800EAEF8	event	C: whole counter: fn_800EAECC stw r0, 0x1434(r31)
+800F7854	amount	C: whole counter: fn_800F72F4 stw r0, 0x70(r29)
+800F7C08	event	C: whole counter: fn_800F72F4 stw r0, 0x70(r29)
+800F7CC4	event	C: whole counter: fn_800F72F4 stw r0, 0x70(r29)
+80104B14	amount	C: whole counter: fn_80103FD4 stw r0, 0x5ac(r15)
+8011F748	amount	C: whole counter: fn_8011F6FC stw r0, 0x1418(r30)
+8011FA64	amount	C: whole counter: fn_8011FA18 stw r0, 0x1418(r30)
+80122438	amount	C: whole counter: fn_80122330 stw r0, 0x4c(r31)
+801224C8	amount	C: whole counter: fn_80122330 stw r0, 0x10(r31)
+80122520	amount	C: whole counter: fn_80122330 stw r0, 0x10(r31)
+80126CC0	amount	C: whole counter: fn_80126214 stw r0, 0x90(r31)
+8013A52C	amount	C: whole counter: fn_8013A4E8 stw r0, 0xf0c(r3)
+8013A640	amount	C: whole counter: fn_8013A4E8 stw r0, 0xd14(r27)
+8013B008	amount	C: whole counter: fn_8013A4E8 stw r0, 0xd40(r27)
+80145AF8	amountc	C: whole counter: fn_80145334 stw r0, 4(r4)
+80145B84	amount	C: whole counter: fn_80145334 stw r0, 0xf58(r26)
+80145B9C	amount	C: whole counter: fn_80145334 stw r0, 0xf5c(r26)
+801468E4	amount	C: whole counter: fn_80145334 stw r0, 0x1390(r26)
+8014774C	amount	C: whole counter: fn_80145334 stw r0, 0x1380(r26)
+8014C624	amount	C: whole counter: fn_8014C540 stw r0, 0x640(r28)
+8014C630	amount	C: whole counter: fn_8014C540 stw r0, 0xfb0(r28)
+8014D0F4	amountc	C: whole counter: fn_8014C540 stw r0, 0x1398(r28)
+8014D724	amount	C: whole counter: fn_8014C540 stw r0, 0xc4c(r28)
+8014D81C	amount	C: whole counter: fn_8014C540 stw r0, 0xfe0(r28)
+801ADF94	amount	C: whole counter: fn_801ADC14 stw r0, 0x14(r29)
+801B0804	amountc	C: whole counter: fn_801B07D4 stw r0, 8(r3)
+801B165C	amount	C: whole counter: fn_801B1624 stw r0, 0x14(r3)
+801B312C	amount	C: whole counter: fn_801B3098 stw r0, 0x18(r3)
+801B3DA4	amount	C: whole counter: fn_801B3098 stw r0, 0x30(r29)
+8022D10C	amount	C: whole counter: atnEff_Advance stw r0, 0x68(r25)
+802C12EC	amount	C: whole counter: fn_802C1208 stw r4, 0x1590(r30)
+802C12F0	amount	C: whole counter: fn_802C1208 stw r0, 0x15bc(r30)
+802C25A4	amount	C: whole counter: fn_802C1FEC stw r0, 0x15fc(r31)
+803682A4	amount	C: whole counter: fn_80368280 stw r5, 0x5744(r3)
+8036A418	amount	C: whole counter: fn_80368280 stw r0, 0x5760(r28)
+8036B370	amount	C: whole counter: fn_80368280 stw r0, 0x54ec(r28)
+8036D4B4	amountc	C: whole counter: fn_8036D2D0 stw r0, 0x56d0(r3)
+8037F7CC	amount	C: whole counter: fn_8037F744 stw r0, 0x900(r31)
+80380198	amount	C: whole counter: fn_8037F9AC stw r0, 0x984(r29)
+803801B8	amountc	C: whole counter: fn_8037F9AC stw r0, 0x984(r29)
+80382180	amount	C: whole counter: fn_8037F9AC stw r0, 0x880(r29)
+8038AE40	amount	C: whole counter: fn_8038A5F0 stw r0, 0x808(r29)
+803990F0	amount	C: whole counter: fn_80398704 stw r0, 0xb0(r28)
+803B6490	amountc	C: whole counter: fn_803B6324 stw r0, 0x54(r31)
+803B6878	amountc	C: whole counter: fn_803B6324 stw r0, 0x58(r31)
+803D38E4	amountc	C: whole counter: fn_803D2A6C stw r0, 0x838(r24)
+803E1160	amount	C: whole counter: fn_803E0E10 stw r4, 0x48(r24)
+803E1A84	amount	C: whole counter: fn_803E0E10 stw r0, 0x4c(r24)
+803E8EE4	amount	C: whole counter: fn_803E8A50 stw r0, 0x20(r20)
+8041379C	amount	C: whole counter: fn_804131A4 stw r0, 0xf8(r25)
+804789D0	amount	C: whole counter: fn_804788BC stw r0, 0x950(r27)
+8054B0E0	amount	C: whole counter: fn_8054B09C stw r3, 0(r23)
+8057140C	amount	C: whole counter: fn_80570CF8 stw r0, 0x1c(r31)
+80017994	amount	C: whole counter: fn_8001794C stw r0, 0xc5c(r4)
+80017E6C	amount	C: whole counter: fn_8001794C stw r0, 4(r29)
+8011FCD0	amount	C: whole counter: fn_8011FC84 stw r0, 0x1418(r30)
+80127990	amount	C: whole counter: fn_80126214 stw r0, 0x98(r31)
+80140418	amount	C: whole counter: fn_8013CB68 stw r0, 0x610(r27)
+8039EBF4	amountc	C: whole counter: fn_8039EBB8 stw r0, 0xbc(r3)
+803FCCEC	amount	C: whole counter: fn_803FCAB0 stw r3, 0x110(r31)
+80404B10	amount	C: whole counter: fn_804048CC stw r0, 0x42c(r31)
+804052CC	amount	C: whole counter: fn_804050C0 stw r0, 0x418(r30)
+80405874	amount	C: whole counter: fn_804052EC stw r0, 0x418(r31)
+805B73D4	amount	C: whole counter: fn_805B7398 stw r0, 0x12c(r3)
+800C1944	amount	C: whole counter: fn_800C18BC stw r0, 0x4c(r31)
+801199C4	amount	C: whole counter: fn_8011999C stw r0, 0x14c(r3)
+801223E0	amount	C: whole counter: fn_80122330 stw r0, 4(r31)
+8013A92C	amount	C: whole counter: fn_8013A4E8 stw r0, 0xd14(r27)
+8013ADF0	amount	C: whole counter: fn_8013A4E8 stw r0, 0xd40(r27)
+80176ECC	amount	C: whole counter: fn_80176E30 stw r0, 0x12a0(r3)
+801792D0	amountc	C: whole counter: fn_80178BFC stw r0, 8(r3)
+801B19D0	amount	C: whole counter: fn_801B19C8 stw r0, 8(r3)
+8031F678	amount	C: whole counter: fn_8031F654 stw r0, 0x1560(r3)
+8031FED0	amountc	C: whole counter: fn_8031FE4C stw r0, 0x1570(r3)
+80399108	amount	C: whole counter: fn_80398704 stw r0, 0xe0(r28)
+8046E0DC	amountc	C: whole counter: fn_8046E058 stw r0, 0x3ee8(r3)
+8046E11C	amount	C: whole counter: fn_8046E058 stw r0, 0x3ee4(r31)
+8059977C	amount	C: whole counter: fn_80599454 stw r0, 0x60(r3)
+8012E9A8	amount	C: whole counter: fn_8012E540 stw r0, 0x24c(r27)
+801AE0EC	amount	C: whole counter: fn_801ADC14 stw r0, 0x14(r29)
+802A5AB0	amount	C: whole counter: fn_802A5A1C stw r0, 0x14c0(r31)
+802A6820	amount	C: whole counter: fn_802A5A1C stw r0, 0x15e4(r31)
+803D3F44	amount	C: whole counter: fn_803D2A6C stw r0, 0x724(r24)
+8039D2A0	amount	C: whole counter: fn_8039D274 stw r6, 0xb4(r3)
+803B4750	amount	C: whole counter: fn_803B4564 stw r0, 0x74(r3)
+800F4ED0	half	C: character: a stored part a step
+80047DF0	every2	C: sound: the library's own step (fades, times) stays at 30
+803B6878	amountc	C: talk: the line's time, counted down
+80381354	half	C: camera: turned by the turn speed
+80381494	half	C: camera: turned by the turn speed (up and down)
+80380FBC	half	C: camera: turned by the speed it follows the runner with
+803880FC	half	C: camera (2): turned by the turn speed
+80381468	keep	C: camera: x 0.6 a step
+803880D0	keep	C: camera (2): x 0.7 a step
+8038124C	half	C: camera: the turn speeds up by 1 degree a step
+803813F4	half	C: camera: the same, up and down
+8038805C	half	C: camera (2): the same
+800A7EAC	keep	C: cloth/scene: a stored factor a step
+800A8414	keep	C: cloth/scene: x 0.9 a step
+800AA918	half	C: scene: + 0.05 a step
+800AFAF0	share	C: scene light: closes in by 1/15 a step
+80139C2C	keep	C: character: x 0.9 a step
+8013CDE4	share	C: movement: 0.4 of what is left a step
+8013CDF0	rel:0.4	C: movement: the push that goes with it
+8013CE20	share	C: movement: 0.125 of the way a step
+8013CE2C	rel:0.25625	C: movement: the push that goes with both shares, 1 - 0.85 x 0.875
+8013CD24	keep	C: movement: x 0.85 a step
+8013CC98	unlen	C: movement: the goal's speed; the way is multiplied by the length later, once is enough
+801406D4	share	C: movement (2): 0.125 of the way a step
+801406E4	rel:0.25625	C: movement (2): the push that goes with both
+80140640	keep	C: movement (2): x 0.85 a step
+8014587C	half	C: character: - 0.4 a step
+80145884	half	C: character: - 0.2 a step
+80147724	half	C: character: - 1/90 a step
+801B3D70	share	C: ability: 0.4 of the way a step
+801B3D74	share	C: ability: 0.3 of the way a step
+8011E7A4	half	C: character: a stored part a step
+801F4414	half	C: signs: animation, a stored part a step
+801F44A4	half	C: signs: animation, a stored part a step
+801F68C8	half	C: signs: animation, a stored part a step
+8037FA70	half	C: camera: a stored part a step
+80380778	half	C: camera: 1/length a step
+8038097C	half	C: camera: 1/length a step
+80380CF4	half	C: camera: 1/length a step
+80380A68	share	C: camera: 0.2 of the way a step
+80380DDC	share	C: camera: 0.4 of the way a step
+803812C0	keep	C: camera: x 0.7 a step
+8012E9A8	amount	C: every N-th count, by shape: the count
+8012ED28	eventr	C: every N-th count, by shape: the test
+80294984	amount	C: every N-th count, by shape: the count
+80297BA8	eventr	C: every N-th count, by shape: the test
+8029D7F8	amount	C: every N-th count, by shape: the count
+8029FE48	eventr	C: every N-th count, by shape: the test
+802A5AB0	amount	C: every N-th count, by shape: the count
+802A92C8	eventr	C: every N-th count, by shape: the test
+802B83CC	amount	C: every N-th count, by shape: the count
+802B895C	eventr	C: every N-th count, by shape: the test
+80306EE4	amount	C: every N-th count, by shape: the count
+803071D8	eventr	C: every N-th count, by shape: the test
+80308930	eventr	C: every N-th count, by shape: the test
+80326C98	amount	C: every N-th count, by shape: the count
+80326CD0	eventr	C: every N-th count, by shape: the test
+80404B10	amount	C: every N-th count, by shape: the count
+80404B94	eventr	C: every N-th count, by shape: the test
+8028CE98	amount	C: every N-th count, by shape: the count
+8028CEB0	eventr	C: every N-th count, by shape: the test
+803527FC	amount	C: every N-th count, by shape: the count
+80352814	eventr	C: every N-th count, by shape: the test
+804557E4	amount	C: every N-th count, by shape: the count
+80455800	eventr	C: every N-th count, by shape: the test
+8013CC94	share	C: movement: the turn, a stored part a step
+80141534	share	C: movement: the turn, a stored part a step
+80320AAC	share	C: movement: the turn, a stored part a step
+80324B04	share	C: movement: the turn, a stored part a step
+80462104	share	C: movement: the turn, a stored part a step
+802BC5B4	share	C: movement: the turn, a stored part a step
+8045AC8C	share	C: movement: the turn, a stored part a step
+80141568	x:0.5	C: movement: the smallest turn in a step
+801415A4	x:0.5	C: movement: the smallest turn in a step
+8013CE50	x:2	C: movement: what is left of the last way
+8013CE6C	x:2	C: movement: what is left of the last way
+80140718	x:2	C: movement: what is left of the last way
+80140734	x:2	C: movement: what is left of the last way
+80142A08	x:2	C: movement: what is left of the last way
+80142A24	x:2	C: movement: what is left of the last way
+802BF0EC	x:2	C: movement: what is left of the last way
+802BF108	x:2	C: movement: what is left of the last way
+80320C04	x:0.5	C: movement: what is left of the last way (kept as a speed)
+80324C5C	x:0.5	C: movement: what is left of the last way (kept as a speed)
+8046225C	x:0.5	C: movement: what is left of the last way (kept as a speed)
+8013D16C	x:2	C: movement: what is left of the last way, taken times the length again
+8013D170	x:2	C: movement: what is left of the last way, taken times the length again
+8013D178	x:2	C: movement: what is left of the last way, taken times the length again
+802BF238	x:2	C: movement: what is left of the last way, taken times the length again
+802BF23C	x:2	C: movement: what is left of the last way, taken times the length again
+802BF244	x:2	C: movement: what is left of the last way, taken times the length again
+802BFAD4	x:2	C: movement: what is left of the last way, taken times the length again
+802BFAD8	x:2	C: movement: what is left of the last way, taken times the length again
+802BFAE0	x:2	C: movement: what is left of the last way, taken times the length again
+8013D00C	x:0.5	C: movement: the fall, g x length x length
+801407A8	x:0.5	C: movement: the fall, g x length x length
+80141EA8	x:0.5	C: movement: the fall, g x length x length
+802BF1E8	x:0.5	C: movement: the fall, g x length x length
+802BFA84	x:0.5	C: movement: the fall, g x length x length
+802F0CA0	x:0.5	C: movement: the fall, g x length x length
+80320CC4	x:0.5	C: movement: the fall, g x length x length
+80324D1C	x:0.5	C: movement: the fall, g x length x length
+8046231C	x:0.5	C: movement: the fall, g x length x length
+8013CF64	x:0.25	C: movement: the fall, g x length x length, here without the length
+80142AD8	x:0.25	C: movement: the fall, g x length x length, here without the length
+80142B3C	x:0.25	C: movement: the fall, g x length x length, here without the length
+8013D03C	x:0.5	C: movement: the greatest way down in a step
+802BF220	x:0.5	C: movement: the greatest way down in a step
+802BFABC	x:0.5	C: movement: the greatest way down in a step
+8013D194	x:0.5	C: movement: the greatest way down in a step
+801408CC	x:0.5	C: movement: the greatest way down in a step
+80141EDC	x:0.5	C: movement: the greatest way down in a step
+80142C60	x:0.5	C: movement: the greatest way down in a step
+802BF260	x:0.5	C: movement: the greatest way down in a step
+802BFAFC	x:0.5	C: movement: the greatest way down in a step
+802F0CD4	x:0.5	C: movement: the greatest way down in a step
+80320D70	x:0.5	C: movement: the greatest way down in a step
+80324DC8	x:0.5	C: movement: the greatest way down in a step
+804623C8	x:0.5	C: movement: the greatest way down in a step
+80142724	keep	C: movement (3-7): a factor a step
+802BF038	keep	C: movement (3-7): a factor a step
+802BF8A0	keep	C: movement (3-7): a factor a step
+80320AB4	keep	C: movement (3-7): a factor a step
+80324B0C	keep	C: movement (3-7): a factor a step
+8046210C	keep	C: movement (3-7): a factor a step
+801429D8	share	C: movement (3-7): a part of the way a step
+802BF0C8	share	C: movement (3-7): a part of the way a step
+802BF964	share	C: movement (3-7): a part of the way a step
+80320BD0	share	C: movement (3-7): a part of the way a step
+80324C28	share	C: movement (3-7): a part of the way a step
+80462228	share	C: movement (3-7): a part of the way a step
+802BF8A8	share	C: movement (3-7): a part of the way a step
+802F0B34	share	C: movement (3-7): a part of the way a step
+801429E4	rel:0.25625	C: movement (3-7): the push that goes with both
+802BF0D4	rel:0.25625	C: movement (3-7): the push that goes with both
+80320BDC	rel:0.25625	C: movement (3-7): the push that goes with both
+80324C34	rel:0.25625	C: movement (3-7): the push that goes with both
+80462234	rel:0.25625	C: movement (3-7): the push that goes with both
+802BF970	rel:0.99256	C: movement (6): the push that goes with both
+801415C0	share	C: movement: the lean, 0.4 of what is left a step
+8014299C	share	C: movement: the lean, 0.4 of what is left a step
+80320B94	share	C: movement: the lean, 0.4 of what is left a step
+80324BEC	share	C: movement: the lean, 0.4 of what is left a step
+804621EC	share	C: movement: the lean, 0.4 of what is left a step
+801415CC	rel:0.4	C: movement: the push that goes with it
+801429A8	rel:0.4	C: movement: the push that goes with it
+80320BA0	rel:0.4	C: movement: the push that goes with it
+80324BF8	rel:0.4	C: movement: the push that goes with it
+804621F8	rel:0.4	C: movement: the push that goes with it
+802BF9E4	x:0.5	C: movement (6, 8): the speed gathers in the way, so length x length
+802BFA04	x:0.5	C: movement (6, 8): the speed gathers in the way, so length x length
+802F0BCC	x:0.5	C: movement (6, 8): the speed gathers in the way, so length x length
+802BF0B0	unlen	C: movement (4-8): the goal's speed; the way is multiplied by the length later
+802BF900	unlen	C: movement (4-8): the goal's speed; the way is multiplied by the length later
+80320B30	unlen	C: movement (4-8): the goal's speed; the way is multiplied by the length later
+80324B88	unlen	C: movement (4-8): the goal's speed; the way is multiplied by the length later
+80462188	unlen	C: movement (4-8): the goal's speed; the way is multiplied by the length later
+800DE1AC	eventr	C: held button: pressed again at every N-th count
+800DE268	eventr	C: held button: pressed again at every N-th count
+800DE3C4	eventr	C: held button: pressed again at every N-th count
+800DE434	eventr	C: held button: pressed again at every N-th count
+800DE514	eventr	C: held button: pressed again at every N-th count
+800DE6A8	eventr	C: held button: pressed again at every N-th count
+800DE76C	eventr	C: held button: pressed again at every N-th count
+800DEBC4	eventr	C: held button: pressed again at every N-th count
+800DED8C	eventr	C: held button: pressed again at every N-th count
+800DE1C4	amount	C: held button: the count
+800DE280	amount	C: held button: the count
+800DE3DC	amount	C: held button: the count
+800DE44C	amount	C: held button: the count
+800DE52C	amount	C: held button: the count
+800DE6C0	amount	C: held button: the count
+800DE784	amount	C: held button: the count
+800DEBE8	amount	C: held button: the count
+800DEDA8	amount	C: held button: the count
+80143FF4	x:0.5	C: movement: the walk's animation: its pace from the speed or the way
+8014413C	x:0.5	C: movement: the walk's animation: its pace from the speed or the way
+80321480	x:0.5	C: movement: the walk's animation: its pace from the speed or the way
+80325454	x:0.5	C: movement: the walk's animation: its pace from the speed or the way
+80462A28	x:0.5	C: movement: the walk's animation: its pace from the speed or the way
+80143CD4	x:0.5	C: movement: the walk's animation: its pace from the speed or the way
+80143D8C	x:0.5	C: movement: the walk's animation: its pace from the speed or the way
+800A7BD0	x:0.5	C: hair and cloth: the way of a step from the speed
+800A7BE4	x:0.5	C: hair and cloth: the way of a step from the speed
+800A7BF0	x:0.5	C: hair and cloth: the way of a step from the speed
+800A82C0	x:0.5	C: hair and cloth: gravity
+8013FEE4	keep	C: by shape: the lean dies away
+80321250	keep	C: by shape: the lean dies away
+80325224	keep	C: by shape: the lean dies away
+804627F8	keep	C: by shape: the lean dies away
+80175B88	keep	C: by shape: the lean dies away
+8010FD6C	keep	C: by shape: a value dies away
+801C2A24	keep	C: by shape: a value dies away
+802ED62C	keep	C: by shape: a value dies away
+80401B54	keep	C: by shape: a value dies away
+8030B8C0	keep	C: by shape: a turn's rest dies away
+80313F7C	keep	C: by shape: a turn's rest dies away
+8031F748	keep	C: by shape: a turn's rest dies away
+80323B20	keep	C: by shape: a turn's rest dies away
+80460974	keep	C: by shape: a turn's rest dies away
+80116748	share	C: by shape: drawn to its goal by a fixed share
+802EB504	share	C: by shape: drawn to its goal by a fixed share
+803889F0	share	C: by shape: drawn to its goal by a fixed share
+8030B8D0	share	C: by shape: drawn to its goal by a fixed share
+8030B95C	share	C: by shape: drawn to its goal by a fixed share
+80465998	share	C: by shape: drawn to its goal by a fixed share
+80380DC8	share	C: by shape: drawn to its goal by a fixed share
+80384000	half	C: by shape: camera: a part added a step
+801EC0C8	half	C: city and menus: a stored part a step
+801F69C4	half	C: city and menus: a stored part a step
+805BCD84	half	C: city and menus: a stored part a step
+803FEEB4	sumb	C: city: people's and things' animation: a part a step
+804005DC	sumb	C: city: people's and things' animation: a part a step
+800C18D8	half	C: shop, forest: a turned and moved picture: stored parts a step
+800C18E4	half	C: shop, forest: a turned and moved picture: stored parts a step
+800C18EC	half	C: shop, forest: a turned and moved picture: stored parts a step
+80118A50	half	C: forest: a part a step (3 or 1.5)
+80118A58	half	C: forest: a part a step (3 or 1.5)
+8012E8B0	x:2	C: forest: a way through 30 steps a second
+8031F858	amount	C: the beast: a count that goes round at 120
+8013A94C	amountc	C: how long a target is kept: two more a step when it is far
+80320D00	keep	C: movement (4): a push dies away, x 0.8 a step
+80320CF0	x:0.5	C: movement (4): the push is a way of a step
+80320D0C	x:0.5	C: movement (4): the push is a way of a step
+80320D18	x:0.5	C: movement (4): the push is a way of a step
+80380584	half	C: camera: 1/length a step
+8039139C	half	C: camera: a fixed way a step
+80320DC8	half	C: a leap or a step back: a fixed way a step (forward.py)
+802A9858	half	C: a leap or a step back: a fixed way a step (forward.py)
+802B5368	half	C: a leap or a step back: a fixed way a step (forward.py)
+801469E4	eventr	C: every N-th count: the count is slowed already
+8013BD64	eventr	C: every N-th count: the count is slowed already
+804A2314	eventr	C: every N-th count: the count is slowed already
+800C8460	half	C: a picture's pace: a stored part a step
+80380A84	half	C: camera: the turn, and how it speeds up
+80380A90	half	C: camera: the turn, and how it speeds up
+8039200C	half	C: camera: a count of steps
+80145958	half	C: character: at most 0.5 a step
+802A6710	half	C: an enemy turns 2 degrees a step, and its time (four copies)
+802A6718	half	C: an enemy turns 2 degrees a step, and its time (four copies)
+802A6724	half	C: an enemy turns 2 degrees a step, and its time (four copies)
+802A82E8	half	C: an enemy turns 2 degrees a step, and its time (four copies)
+802A82FC	half	C: an enemy turns 2 degrees a step, and its time (four copies)
+802A878C	half	C: an enemy turns 2 degrees a step, and its time (four copies)
+802A87A0	half	C: an enemy turns 2 degrees a step, and its time (four copies)
+802B403C	half	C: an enemy turns 2 degrees a step, and its time (four copies)
+802B4050	half	C: an enemy turns 2 degrees a step, and its time (four copies)
+801F53EC	half	C: windows: animation, a stored part a step
+801F8D8C	half	C: windows: animation, a stored part a step
+800C832C	half	C: a picture's pace: a stored part a step (its other two parts)
+800C8594	half	C: a picture's pace: a stored part a step (its other two parts)
+805A26A4	half	C: menus: a picture's pace, four parts
+805A2960	half	C: menus: a picture's pace, four parts
+805A2A94	half	C: menus: a picture's pace, four parts
+805A2BC8	half	C: menus: a picture's pace, four parts
+805C0184	half	C: menus: a slider, a stored part a step
+805C01B4	half	C: menus: a slider, a stored part a step
+805C01E4	half	C: menus: a slider, a stored part a step
+805C0230	half	C: menus: a slider, a stored part a step
+805C0260	half	C: menus: a slider, a stored part a step
+80232FC8	effstep	C: effects moved on by themselves (menus)
+8022FF18	effrun:5	C: effects run ahead by N steps: whole ones
+80232C54	effrun:5	C: effects run ahead by N steps: whole ones
+8023A140	effrun:30	C: effects run ahead by N steps: whole ones
+8036AE8C	effwhole	C: effects run ahead by whole steps
+8036AE94	effwhole	C: effects run ahead by whole steps
+8036ADD8	half	C: how long a step should have taken: after a longer one the effects are run ahead
+8039217C	hold	C: camera shake: the step between uses the same push
+803921D8	hold	C: camera shake: the step between uses the same push
+80285338	onceA	C: done once, when the animation is at one picture
+8028D2EC	onceA	C: done once, when the animation is at one picture
+8028D330	onceA	C: done once, when the animation is at one picture
+8028D3C0	onceA	C: done once, when the animation is at one picture
+8028DE20	onceA	C: done once, when the animation is at one picture
+8028E06C	onceA	C: done once, when the animation is at one picture
+8028E938	onceA	C: done once, when the animation is at one picture
+8029730C	onceA	C: done once, when the animation is at one picture
+80297630	onceA	C: done once, when the animation is at one picture
+80297678	onceA	C: done once, when the animation is at one picture
+8029770C	onceA	C: done once, when the animation is at one picture
+80298740	onceA	C: done once, when the animation is at one picture
+8029947C	onceA	C: done once, when the animation is at one picture
+8029F918	onceA	C: done once, when the animation is at one picture
+8029FC60	onceA	C: done once, when the animation is at one picture
+802A0708	onceA	C: done once, when the animation is at one picture
+802A21F8	onceA	C: done once, when the animation is at one picture
+802A95AC	onceA	C: done once, when the animation is at one picture
+802F3E50	onceA	C: done once, when the animation is at one picture
+802F9AA8	onceA	C: done once, when the animation is at one picture
+80301504	onceA	C: done once, when the animation is at one picture
+8030491C	onceA	C: done once, when the animation is at one picture
+803049F8	onceA	C: done once, when the animation is at one picture
+80344B08	onceA	C: done once, when the animation is at one picture
+80353E38	onceA	C: done once, when the animation is at one picture
+8035913C	onceA	C: done once, when the animation is at one picture
+803591F8	onceA	C: done once, when the animation is at one picture
+80359248	onceA	C: done once, when the animation is at one picture
+80359480	onceA	C: done once, when the animation is at one picture
+803599B8	onceA	C: done once, when the animation is at one picture
+80359A7C	onceA	C: done once, when the animation is at one picture
+80359DE4	onceA	C: done once, when the animation is at one picture
+80359E78	onceA	C: done once, when the animation is at one picture
+8029A378	onceB	C: done once, when the animation is at one picture
+8028D424	half	C: a lunge: one N-th of the way a step
+8028E00C	half	C: a lunge: one N-th of the way a step
+802986D4	half	C: a lunge: one N-th of the way a step
+802991C8	half	C: a lunge: one N-th of the way a step
+802A06A8	half	C: a lunge: one N-th of the way a step
+802A1CA0	half	C: a lunge: one N-th of the way a step
+8028C098	half	C: a lunge: one N-th of the way a step
+8028F0E8	half	C: a lunge: one N-th of the way a step
+8028F15C	half	C: a lunge: one N-th of the way a step
+8028E994	half	C: a lunge: one N-th of the way a step
+80297010	half	C: a lunge: one N-th of the way a step
+80299994	half	C: a lunge: one N-th of the way a step
+80299A08	half	C: a lunge: one N-th of the way a step
+8029F644	half	C: a lunge: one N-th of the way a step
+8028C0EC	sumb	C: a lunge: one N-th of the turn a step
+802893A8	len	C: a lunge: the way of a step
+80289404	len	C: a lunge: the way of a step
+802E4BB0	half	C: comes nearer: at most 2 a step
+802EB5CC	sumb	C: a figure or thing moved by its stored speed
+802EB5D0	sumb	C: a figure or thing moved by its stored speed
+802EB5D8	sumb	C: a figure or thing moved by its stored speed
+80283A74	sumb	C: a figure or thing moved by its stored speed
+80283A80	sumb	C: a figure or thing moved by its stored speed
+80283A90	sumb	C: a figure or thing moved by its stored speed
+802F24F0	sumb	C: a figure or thing moved by its stored speed
+802F24FC	sumb	C: a figure or thing moved by its stored speed
+802F250C	sumb	C: a figure or thing moved by its stored speed
+802F80CC	sumb	C: a figure or thing moved by its stored speed
+802F80D8	sumb	C: a figure or thing moved by its stored speed
+802F80E8	sumb	C: a figure or thing moved by its stored speed
+802CA684	sumb	C: a figure or thing moved by its stored speed
+802CA694	sumb	C: a figure or thing moved by its stored speed
+802CA69C	sumb	C: a figure or thing moved by its stored speed
+802EB160	sumb	C: a figure or thing moved by its stored speed
+802EB170	sumb	C: a figure or thing moved by its stored speed
+802EB178	sumb	C: a figure or thing moved by its stored speed
+80303F18	sumb	C: a figure or thing moved by its stored speed
+80303F28	sumb	C: a figure or thing moved by its stored speed
+80303F30	sumb	C: a figure or thing moved by its stored speed
+803191C4	sumb	C: a figure or thing moved by its stored speed
+803191D4	sumb	C: a figure or thing moved by its stored speed
+803191DC	sumb	C: a figure or thing moved by its stored speed
+8031C9F0	sumb	C: a figure or thing moved by its stored speed
+8031CA00	sumb	C: a figure or thing moved by its stored speed
+8031CA08	sumb	C: a figure or thing moved by its stored speed
+803293A0	sumb	C: a figure or thing moved by its stored speed
+803293AC	sumb	C: a figure or thing moved by its stored speed
+803293BC	sumb	C: a figure or thing moved by its stored speed
+80329670	sumb	C: a figure or thing moved by its stored speed
+80329680	sumb	C: a figure or thing moved by its stored speed
+80329688	sumb	C: a figure or thing moved by its stored speed
+8033EF24	sumb	C: a figure or thing moved by its stored speed
+8033EF28	sumb	C: a figure or thing moved by its stored speed
+8033EF30	sumb	C: a figure or thing moved by its stored speed
+8034C6C0	sumb	C: a figure or thing moved by its stored speed
+8034C6C4	sumb	C: a figure or thing moved by its stored speed
+8034C6CC	sumb	C: a figure or thing moved by its stored speed
+8046643C	sumb	C: a figure or thing moved by its stored speed
+8046644C	sumb	C: a figure or thing moved by its stored speed
+80466454	sumb	C: a figure or thing moved by its stored speed
+80466824	sumb	C: a figure or thing moved by its stored speed
+80466834	sumb	C: a figure or thing moved by its stored speed
+8046683C	sumb	C: a figure or thing moved by its stored speed
+80416B5C	sumb	C: a figure or thing moved by its stored speed
+80416B68	sumb	C: a figure or thing moved by its stored speed
+80416B74	sumb	C: a figure or thing moved by its stored speed
+80416B80	sumb	C: a figure or thing moved by its stored speed
+80416B94	sumb	C: a figure or thing moved by its stored speed
+80416BA4	sumb	C: a figure or thing moved by its stored speed
+80341074	sumb	C: a fall: the speed added to the height
+80341324	sumb	C: a fall: the speed added to the height
+8034E900	sumb	C: a fall: the speed added to the height
+8034EAB8	sumb	C: a fall: the speed added to the height
+8034ED60	sumb	C: a fall: the speed added to the height
+80340EBC	sumb	C: a fall: the speed added to the height
+80459068	sumb	C: a fall: the speed added to the height
+80341018	half	C: a fall: g over the rate squared, a step
+803412F8	half	C: a fall: g over the rate squared, a step
+8034E8A4	half	C: a fall: g over the rate squared, a step
+8034EA5C	half	C: a fall: g over the rate squared, a step
+8034ED34	half	C: a fall: g over the rate squared, a step
+80340E60	half	C: a fall: g over the rate squared, a step
+80459004	half	C: a fall: g over the rate squared, a step
+80283A9C	half	C: a fall: g over the rate squared, a step
+802F2518	half	C: a fall: g over the rate squared, a step
+802F80F4	half	C: a fall: g over the rate squared, a step
+80407E1C	half	C: a fall: g over the rate squared, a step
+80416BB0	half	C: a fall: g over the rate squared, a step
+80110068	half	C: a fall: g over the rate squared, a step
+80567C70	x:0.5	C: movement: the fall, g x length x length
+80567CAC	keep	C: a push that dies away
+800F55D0	share	C: a share of the way a step, by shape
+801CD910	share	C: a share of the way a step, by shape
+802705C4	share	C: a share of the way a step, by shape
+802740B8	share	C: a share of the way a step, by shape
+8027E260	share	C: a share of the way a step, by shape
+80283E24	share	C: a share of the way a step, by shape
+802A6C44	share	C: a share of the way a step, by shape
+802B3268	share	C: a share of the way a step, by shape
+802F84C8	share	C: a share of the way a step, by shape
+80337430	share	C: a share of the way a step, by shape
+80358B7C	share	C: a share of the way a step, by shape
+803916B4	share	C: a share of the way a step, by shape
+80391738	share	C: a share of the way a step, by shape
+80458FC4	share	C: a share of the way a step, by shape
+80514C4C	share	C: a share of the way a step, by shape
+80514C68	share	C: a share of the way a step, by shape
+80516EC0	share	C: a share of the way a step, by shape
+805365F0	share	C: a share of the way a step, by shape
+80401774	sumb	C: a cloud of small things: way and turn a step
+80401788	sumb	C: a cloud of small things: way and turn a step
+80401794	sumb	C: a cloud of small things: way and turn a step
+80401A28	sumb	C: a cloud of small things: way and turn a step
+80401A70	sumb	C: a cloud of small things: way and turn a step
+80401AC0	sumb	C: a cloud of small things: way and turn a step
+80401B38	sumb	C: a cloud of small things: way and turn a step
+804016EC	half	C: a cloud of small things: up and down
+804016F4	half	C: a cloud of small things: up and down
+80401B1C	amount	C: a cloud of small things: a time
+8040532C	len	C: an animal: the way of a step
+80405900	len	C: an animal: the way of a step
+804053F0	sumb	C: an animal: turns by chance
+80405444	sumb	C: an animal: turns by chance
+80405674	sumb	C: an animal: turns by chance
+804056C8	sumb	C: an animal: turns by chance
+80405D48	half	C: an animal: at most 5 degrees a step
+80405D78	half	C: an animal: at most 5 degrees a step
+80407D7C	sumb	C: a thing thrown: way = direction x speed a step
+80407D84	sumb	C: a thing thrown: way = direction x speed a step
+80407D8C	sumb	C: a thing thrown: way = direction x speed a step
+80416228	sumb	C: a thing thrown: way = direction x speed a step
+80416238	sumb	C: a thing thrown: way = direction x speed a step
+80416240	sumb	C: a thing thrown: way = direction x speed a step
+80415FF4	half	C: a thing thrown: g over the rate squared, a step
+80403C8C	sumb	C: a value moved by its rate in every step, up to its limit
+804040F8	sumb	C: a value moved by its rate in every step, up to its limit
+804278F0	sumb	C: a value moved by its rate in every step, up to its limit
+804278F8	sumb	C: a value moved by its rate in every step, up to its limit
+8042790C	sumb	C: a value moved by its rate in every step, up to its limit
+8042BC24	sumb	C: a value moved by its rate in every step, up to its limit
+8043A184	sumb	C: a value moved by its rate in every step, up to its limit
+80455498	sumb	C: a value moved by its rate in every step, up to its limit
+804A1B54	sumb	C: a value moved by its rate in every step, up to its limit
+80525F60	sumb	C: a value moved by its rate in every step, up to its limit
+80525FC0	sumb	C: a value moved by its rate in every step, up to its limit
+8052D7A8	sumb	C: a value moved by its rate in every step, up to its limit
+805B65A0	sumb	C: a value moved by its rate in every step, up to its limit
+805B6764	sumb	C: a value moved by its rate in every step, up to its limit
+803443BC	sumb	C: a value moved by its rate in every step, up to its limit
+8035244C	sumb	C: a value moved by its rate in every step, up to its limit
+8031447C	sumb	C: a value moved by its rate in every step, up to its limit
+8025E978	sumb	C: a value moved by its rate in every step, up to its limit
+80251910	sumb	C: a value moved by its rate in every step, up to its limit
+80251920	sumb	C: a value moved by its rate in every step, up to its limit
+805B6594	amount	C: the steps of such a movement
+805B6758	amount	C: the steps of such a movement
+80389E80	sumb	C: camera: a blend's time a step
+8038C9D0	sumb	C: camera: a blend's time a step
+8038CF7C	sumb	C: camera: a blend's time a step
+8037FADC	sumb	C: camera: a blend's time a step
+803931E8	sumb	C: camera: a blend's time a step
+80402564	sumb	C: a cloud of small things (2): sinking, turning, fading
+80402578	sumb	C: a cloud of small things (2): sinking, turning, fading
+8040259C	sumb	C: a cloud of small things (2): sinking, turning, fading
+804025B4	sumb	C: a cloud of small things (2): sinking, turning, fading
+804025CC	sumb	C: a cloud of small things (2): sinking, turning, fading
+8040246C	half	C: a cloud of small things (2): to and fro
+80402470	half	C: a cloud of small things (2): to and fro
+8018A528	len	C: the animation passes a picture in this step (passes.py)
+8018B0E8	len	C: the animation passes a picture in this step (passes.py)
+801AB030	len	C: the animation passes a picture in this step (passes.py)
+802A6220	every2	C: a breath of shots: so many in every step while its count runs
+802AA870	every2	C: a breath of shots: so many in every step while its count runs
+802B0008	every2	C: a breath of shots: so many in every step while its count runs
+802B3F10	every2	C: a breath of shots: so many in every step while its count runs
+802B42B8	every2	C: a breath of shots: so many in every step while its count runs
+801476E4	amount	C: a timer: if above 0, one less (read by hand)
+8014770C	amount	C: a timer: if above 0, one less (read by hand)
+80147760	amount	C: a timer: if above 0, one less (read by hand)
+80147774	amount	C: a timer: if above 0, one less (read by hand)
+8014C950	amount	C: a timer: if above 0, one less (read by hand)
+8014CA94	amount	C: a timer: if above 0, one less (read by hand)
+80247E00	amount	C: a timer: if above 0, one less (read by hand)
+802D8DBC	amount	C: a timer: if above 0, one less (read by hand)
+802D8DD0	amount	C: a timer: if above 0, one less (read by hand)
+802EBA6C	amount	C: a timer: if above 0, one less (read by hand)
+802ED56C	amount	C: a timer: if above 0, one less (read by hand)
+802ED85C	amount	C: a timer: if above 0, one less (read by hand)
+8030653C	amount	C: a timer: if above 0, one less (read by hand)
+80306550	amount	C: a timer: if above 0, one less (read by hand)
+80306564	amount	C: a timer: if above 0, one less (read by hand)
+80306578	amount	C: a timer: if above 0, one less (read by hand)
+8030EAF4	amount	C: a timer: if above 0, one less (read by hand)
+8030EB08	amount	C: a timer: if above 0, one less (read by hand)
+8030EB20	amount	C: a timer: if above 0, one less (read by hand)
+8030EB34	amount	C: a timer: if above 0, one less (read by hand)
+8030EB54	amount	C: a timer: if above 0, one less (read by hand)
+80313F10	amount	C: a timer: if above 0, one less (read by hand)
+80313F24	amount	C: a timer: if above 0, one less (read by hand)
+80313F38	amount	C: a timer: if above 0, one less (read by hand)
+80354CE0	amount	C: a timer: if above 0, one less (read by hand)
+80354CF4	amount	C: a timer: if above 0, one less (read by hand)
+80356A74	amount	C: a timer: if above 0, one less (read by hand)
+80357F88	amount	C: a timer: if above 0, one less (read by hand)
+8036AB7C	amount	C: a timer: if above 0, one less (read by hand)
+8036CF70	amount	C: a timer: if above 0, one less (read by hand)
+8036CF84	amount	C: a timer: if above 0, one less (read by hand)
+803826FC	amount	C: a timer: if above 0, one less (read by hand)
+80382E80	amount	C: a timer: if above 0, one less (read by hand)
+80388F18	amount	C: a timer: if above 0, one less (read by hand)
+803F1534	amount	C: a timer: if above 0, one less (read by hand)
+803FCFEC	amount	C: a timer: if above 0, one less (read by hand)
+80407EE0	amount	C: a timer: if above 0, one less (read by hand)
+8040F058	amount	C: a timer: if above 0, one less (read by hand)
+80416C18	amount	C: a timer: if above 0, one less (read by hand)
+8041D978	amount	C: a timer: if above 0, one less (read by hand)
+8042033C	amount	C: a timer: if above 0, one less (read by hand)
+8043A0E0	amount	C: a timer: if above 0, one less (read by hand)
+804BF6D0	amount	C: a timer: if above 0, one less (read by hand)
+804D3B1C	amount	C: a timer: if above 0, one less (read by hand)
+804B7A18	amount	C: a timer: if above 0, one less (read by hand)
+804BA994	amount	C: a timer: if above 0, one less (read by hand)
+805AAD70	amount	C: a timer: if above 0, one less (read by hand)
+8014C680	amountc	C: a timer: if above 0, one less (read by hand)
+80359E34	amountc	C: a timer: if above 0, one less (read by hand)
+8035EA68	amountc	C: a timer: if above 0, one less (read by hand)
+8036A610	amountc	C: a timer: if above 0, one less (read by hand)
+8036B2A8	amountc	C: a timer: if above 0, one less (read by hand)
+803FC454	amountc	C: a timer: if above 0, one less (read by hand)
+80402C58	amountc	C: a timer: if above 0, one less (read by hand)
+8040876C	amountc	C: a timer: if above 0, one less (read by hand)
+804377C4	amountc	C: a timer: if above 0, one less (read by hand)
+80437800	amountc	C: a timer: if above 0, one less (read by hand)
+8043ADCC	amountc	C: a timer: if above 0, one less (read by hand)
+805341AC	amountc	C: a timer: if above 0, one less (read by hand)
+8024B76C	amount	C: steps since this act began (set to 0 at every new one)
+8025D694	amount	C: steps since this act began (set to 0 at every new one)
+80260510	amount	C: steps since this act began (set to 0 at every new one)
+80273EB4	amount	C: steps since this act began (set to 0 at every new one)
+80273EC0	amount	C: steps since this act began (set to 0 at every new one)
+8027D9A8	amount	C: steps since this act began (set to 0 at every new one)
+8027E13C	amount	C: steps since this act began (set to 0 at every new one)
+8029BDA4	amount	C: steps since this act began (set to 0 at every new one)
+802A3D40	amount	C: steps since this act began (set to 0 at every new one)
+802C8588	amount	C: steps since this act began (set to 0 at every new one)
+802D0C04	amount	C: steps since this act began (set to 0 at every new one)
+802D0C48	amount	C: steps since this act began (set to 0 at every new one)
+802DF6D0	amount	C: steps since this act began (set to 0 at every new one)
+802E28CC	amount	C: steps since this act began (set to 0 at every new one)
+802E68A4	amount	C: steps since this act began (set to 0 at every new one)
+802EF654	amount	C: steps since this act began (set to 0 at every new one)
+8030EA68	amount	C: steps since this act began (set to 0 at every new one)
+8031BB3C	amount	C: steps since this act began (set to 0 at every new one)
+8032E9C0	amount	C: steps since this act began (set to 0 at every new one)
+8032E9C8	amount	C: steps since this act began (set to 0 at every new one)
+80336580	amount	C: steps since this act began (set to 0 at every new one)
+802DA7B4	event	C: exactly N steps since this act began
+802DA950	event	C: exactly N steps since this act began
+802DA970	event	C: exactly N steps since this act began
+802DAA84	event	C: exactly N steps since this act began
+802DB304	event	C: exactly N steps since this act began
+802DB374	event	C: exactly N steps since this act began
+802DB5F8	event	C: exactly N steps since this act began
+802DB84C	event	C: exactly N steps since this act began
+802DBAFC	event	C: exactly N steps since this act began
+802DBC8C	event	C: exactly N steps since this act began
+802755C0	event	C: exactly N steps since this act began
+802C8010	event	C: exactly N steps since this act began
+802CA9D4	event	C: exactly N steps since this act began
+802CB028	event	C: exactly N steps since this act began
+802CB238	event	C: exactly N steps since this act began
+802CB4BC	event	C: exactly N steps since this act began
+802D0C6C	event	C: exactly N steps since this act began
+802D4258	event	C: exactly N steps since this act began
+802D43FC	event	C: exactly N steps since this act began
+802D455C	event	C: exactly N steps since this act began
+802D4674	event	C: exactly N steps since this act began
+802D4848	event	C: exactly N steps since this act began
+802D4F00	event	C: exactly N steps since this act began
+802D4F3C	event	C: exactly N steps since this act began
+802D5054	event	C: exactly N steps since this act began
+802D5118	event	C: exactly N steps since this act began
+802E09E8	event	C: exactly N steps since this act began
+802E0B78	event	C: exactly N steps since this act began
+802E0B98	event	C: exactly N steps since this act began
+802E0D0C	event	C: exactly N steps since this act began
+802E0EEC	event	C: exactly N steps since this act began
+8037A0BC	amount	C: steps counted up to a number of 10 or more (read by hand)
+8037AC8C	amount	C: steps counted up to a number of 10 or more (read by hand)
+8037B0FC	amount	C: steps counted up to a number of 10 or more (read by hand)
+80388E60	amount	C: steps counted up to a number of 10 or more (read by hand)
+803B6524	amount	C: steps counted up to a number of 10 or more (read by hand)
+803DAAC8	amount	C: steps counted up to a number of 10 or more (read by hand)
+8040CEE4	amount	C: steps counted up to a number of 10 or more (read by hand)
+8040D19C	amount	C: steps counted up to a number of 10 or more (read by hand)
+80440AF8	amount	C: steps counted up to a number of 10 or more (read by hand)
+80487628	amount	C: steps counted up to a number of 10 or more (read by hand)
+804BDD8C	amount	C: steps counted up to a number of 10 or more (read by hand)
+803E3030	amount	C: steps counted up to a number of 10 or more (read by hand)
+8056CA7C	amount	C: steps counted up to a number of 10 or more (read by hand)
+805C89E4	amount	C: steps counted up to a number of 10 or more (read by hand)
+8029DE44	half	C: a turn: the greatest (smallest) one in a step
+802A14F0	half	C: a turn: the greatest (smallest) one in a step
+802A1F14	half	C: a turn: the greatest (smallest) one in a step
+803488A8	half	C: a turn: the greatest (smallest) one in a step
+8034A430	half	C: a turn: the greatest (smallest) one in a step
+8034A8E0	half	C: a turn: the greatest (smallest) one in a step
+8034AC30	half	C: a turn: the greatest (smallest) one in a step
+8034B0D4	half	C: a turn: the greatest (smallest) one in a step
+8034C644	half	C: a turn: the greatest (smallest) one in a step
+8034D1C8	half	C: a turn: the greatest (smallest) one in a step
+8034DCA8	half	C: a turn: the greatest (smallest) one in a step
+80352BB8	half	C: a turn: the greatest (smallest) one in a step
+802B12FC	half	C: a turn: the greatest (smallest) one in a step
+802B1308	half	C: a turn: the greatest (smallest) one in a step
+803281C4	half	C: a turn: the greatest (smallest) one in a step
+80463BAC	half	C: a turn: the greatest (smallest) one in a step
+80302F44	half	C: a turn: a fixed part a step
+80303010	half	C: a turn: a fixed part a step
+80546410	half	C: a turn: a fixed part a step
+802B12F0	share	C: a turn: a share of what is left a step
+803573AC	share	C: a turn: a share of what is left a step
+8024BE1C	share	C: a turn: a share of what is left a step
+8024EA74	share	C: a turn: a share of what is left a step
+803088E4	share	C: a turn: a share of what is left a step
+803089D8	share	C: a turn: a share of what is left a step
+803295D4	share	C: a turn: a share of what is left a step
+803584A0	share	C: a turn: a share of what is left a step
+801AF668	half	C: the N-th part of a way or a turn, in N steps of an animation
+801B0A0C	half	C: the N-th part of a way or a turn, in N steps of an animation
+80195710	half	C: the N-th part of a way or a turn, in N steps of an animation
+801B1E94	half	C: the N-th part of a way or a turn, in N steps of an animation
+802457EC	half	C: the N-th part of a way or a turn, in N steps of an animation
+8024580C	half	C: the N-th part of a way or a turn, in N steps of an animation
+80280EC0	half	C: the N-th part of a way or a turn, in N steps of an animation
+8028C7AC	half	C: the N-th part of a way or a turn, in N steps of an animation
+8028C7DC	half	C: the N-th part of a way or a turn, in N steps of an animation
+8028D420	half	C: the N-th part of a way or a turn, in N steps of an animation
+8028E320	half	C: the N-th part of a way or a turn, in N steps of an animation
+8028E578	half	C: the N-th part of a way or a turn, in N steps of an animation
+8028E9A4	half	C: the N-th part of a way or a turn, in N steps of an animation
+8029899C	half	C: the N-th part of a way or a turn, in N steps of an animation
+80298C00	half	C: the N-th part of a way or a turn, in N steps of an animation
+80299B60	half	C: the N-th part of a way or a turn, in N steps of an animation
+802994DC	half	C: the N-th part of a way or a turn, in N steps of an animation
+802A0998	half	C: the N-th part of a way or a turn, in N steps of an animation
+802A0BF0	half	C: the N-th part of a way or a turn, in N steps of an animation
+802A2258	half	C: the N-th part of a way or a turn, in N steps of an animation
+802AAA70	half	C: the N-th part of a way or a turn, in N steps of an animation
+802B0B50	half	C: the N-th part of a way or a turn, in N steps of an animation
+802B1818	half	C: the N-th part of a way or a turn, in N steps of an animation
+802B68B4	half	C: the N-th part of a way or a turn, in N steps of an animation
+80303278	half	C: the N-th part of a way or a turn, in N steps of an animation
+80303298	half	C: the N-th part of a way or a turn, in N steps of an animation
+803032B4	half	C: the N-th part of a way or a turn, in N steps of an animation
+803032D0	half	C: the N-th part of a way or a turn, in N steps of an animation
+80303344	half	C: the N-th part of a way or a turn, in N steps of an animation
+80304A5C	half	C: the N-th part of a way or a turn, in N steps of an animation
+80304A84	half	C: the N-th part of a way or a turn, in N steps of an animation
+80331394	half	C: the N-th part of a way or a turn, in N steps of an animation
+8033EF4C	half	C: the N-th part of a way or a turn, in N steps of an animation
+8033F760	half	C: the N-th part of a way or a turn, in N steps of an animation
+80340118	half	C: the N-th part of a way or a turn, in N steps of an animation
+80340CDC	half	C: the N-th part of a way or a turn, in N steps of an animation
+8034C7C0	half	C: the N-th part of a way or a turn, in N steps of an animation
+8034CDA0	half	C: the N-th part of a way or a turn, in N steps of an animation
+80359C2C	half	C: the N-th part of a way or a turn, in N steps of an animation
+8035A088	half	C: the N-th part of a way or a turn, in N steps of an animation
+8035A5B4	half	C: the N-th part of a way or a turn, in N steps of an animation
+80248544	half	C: a way of a fixed length a step
+8028E5A4	half	C: a way of a fixed length a step
+80298C3C	half	C: a way of a fixed length a step
+80299B9C	half	C: a way of a fixed length a step
+802A0CAC	half	C: a way of a fixed length a step
+8029A3E8	half	C: a way of a fixed length a step
+8029A418	half	C: a way of a fixed length a step
+802AA440	half	C: a way of a fixed length a step
+802AA714	half	C: a way of a fixed length a step
+802B4184	half	C: a way of a fixed length a step
+802B5CB4	half	C: a way of a fixed length a step
+802B601C	half	C: a way of a fixed length a step
+802B6674	half	C: a way of a fixed length a step
+802BF3DC	half	C: a way of a fixed length a step
+8034896C	half	C: a way of a fixed length a step
+80546404	half	C: a way of a fixed length a step
+80246690	half	C: a height: a fixed part a step
+802576B0	half	C: a height: a fixed part a step
+8025BDEC	half	C: a height: a fixed part a step
+8028D538	half	C: a height: a fixed part a step
+8028D580	half	C: a height: a fixed part a step
+80294A80	half	C: a height: a fixed part a step
+80294ABC	half	C: a height: a fixed part a step
+80294E54	half	C: a height: a fixed part a step
+80294E90	half	C: a height: a fixed part a step
+8029A508	half	C: a height: a fixed part a step
+8029DB7C	half	C: a height: a fixed part a step
+8029DBB8	half	C: a height: a fixed part a step
+8033D248	half	C: a height: a fixed part a step
+803494E0	half	C: a height: a fixed part a step
+80349698	half	C: a height: a fixed part a step
+805463E4	keep	C: it shrinks: x 0.99 a step
+805463B8	amount	C: the steps of it, up to 60
+80359444	sumb	C: a figure moved by its stored speed
+80359454	sumb	C: a figure moved by its stored speed
+80359460	sumb	C: a figure moved by its stored speed
+80303F68	sumb	C: a figure moved by its stored speed
+80303F78	sumb	C: a figure moved by its stored speed
+80303F80	sumb	C: a figure moved by its stored speed
+804656EC	sumb	C: a figure moved by its stored speed
+804656F8	sumb	C: a figure moved by its stored speed
+80465708	sumb	C: a figure moved by its stored speed
+8041F1AC	sumb	C: a thing moved and turned by its stored N-th parts
+8041F1B8	sumb	C: a thing moved and turned by its stored N-th parts
+8041F1C4	sumb	C: a thing moved and turned by its stored N-th parts
+8041F1EC	sumb	C: a thing moved and turned by its stored N-th parts
+8041F1F8	sumb	C: a thing moved and turned by its stored N-th parts
+8041F204	sumb	C: a thing moved and turned by its stored N-th parts
+8041F2F8	sumb	C: a thing moved and turned by its stored N-th parts
+8041F304	sumb	C: a thing moved and turned by its stored N-th parts
+8041F310	sumb	C: a thing moved and turned by its stored N-th parts
+8041F338	sumb	C: a thing moved and turned by its stored N-th parts
+8041F344	sumb	C: a thing moved and turned by its stored N-th parts
+8041F350	sumb	C: a thing moved and turned by its stored N-th parts
+8010FD18	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8010FD88	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8011005C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8013CF58	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8013D000	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8014079C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80141E9C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80142ACC	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80142B30	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+801988C4	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80198D68	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+801990DC	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8019D9EC	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+801B6F08	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+801C136C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+801C926C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80268F10	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8026A270	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80283AB0	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8028469C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802BC6CC	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802BF1EC	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802BFA88	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802C452C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802CA5C4	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802F0C94	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802F252C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802F3338	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802F56A0	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802F8108	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+802F8E60	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8031A5DC	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8031C670	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80320CB8	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80324D10	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80340E90	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80341048	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+803412E8	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8034E8D4	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8034EA8C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8034ED24	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80355268	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+803FB44C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+803FB5D4	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80407E10	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80415FA4	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80416BD0	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8041BEEC	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80459028	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8045AD9C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80462310	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80464EE8	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+8046503C	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+80567C64	rate	C: a fall: g over the rate squared; the speeds are for 1/30 s
+801AF610	half	C: a way: 0.2 of a stored speed a step
+801C9064	half	C: the N-th part of a turn
+8026A258	half	C: a push down in a step
+802F5678	half	C: a fall: g over the rate squared, a step
+802F5708	sumb	C: a figure falling by its stored speed
+802F5714	sumb	C: a figure falling by its stored speed
+802F5728	sumb	C: a figure falling by its stored speed
+802F5854	sumb	C: a figure falling by its stored speed
+802F5860	sumb	C: a figure falling by its stored speed
+802F5874	sumb	C: a figure falling by its stored speed
+8017D234	amount	C: steps counted up to a stored number
+8017E83C	amount	C: steps counted up to a stored number
+8017F0C0	amount	C: steps counted up to a stored number
+8017F14C	amount	C: steps counted up to a stored number
+8017F198	amount	C: steps counted up to a stored number
+8017F37C	amount	C: steps counted up to a stored number
+8018133C	amount	C: steps counted up to a stored number
+80181384	amount	C: steps counted up to a stored number
+8019C1A8	amount	C: steps counted up to a stored number
+801C3F90	amount	C: steps counted up to a stored number
+8027FBD4	amount	C: steps counted up to a stored number
+802839D0	amount	C: steps counted up to a stored number
+802851D0	amount	C: steps counted up to a stored number
+802D1EC4	amount	C: steps counted up to a stored number
+802F802C	amount	C: steps counted up to a stored number
+80333BB0	amount	C: steps counted up to a stored number
+80333BB8	amount	C: steps counted up to a stored number
+80424AA0	amount	C: steps counted up to a stored number
+80428EC4	amount	C: steps counted up to a stored number
+804B12C4	amount	C: steps counted up to a stored number
+801813CC	half	C: a pace that grows or shrinks by a setting a step
+801813FC	half	C: a pace that grows or shrinks by a setting a step
+801990A0	sumb	C: a leap: the stored speed added to the place
+801990AC	sumb	C: a leap: the stored speed added to the place
+801990B8	sumb	C: a leap: the stored speed added to the place
+8019D9B0	sumb	C: a leap: the stored speed added to the place
+8019D9BC	sumb	C: a leap: the stored speed added to the place
+8019D9CC	sumb	C: a leap: the stored speed added to the place
+801C13A8	half	C: a thrown thing: the way down in a step
+80567A34	share	C: movement (9), like 803209E0
+80567B1C	share	C: movement (9), like 803209E0
+80567B58	share	C: movement (9), like 803209E0
+80567A3C	keep	C: movement (9)
+8056821C	keep	C: movement (9)
+80567AB8	unlen	C: movement (9)
+80567B28	rel:0.4	C: movement (9)
+80567B64	rel:0.25625	C: movement (9)
+80567B8C	x:0.5	C: movement (9)
+80567D1C	x:0.5	C: movement (9)
+8056844C	x:0.5	C: movement (9)
+80567D74	half	C: movement (9)
+80567C9C	x:0.5	C: a push is a way of a step
+80567CB8	x:0.5	C: a push is a way of a step
+80567CC4	x:0.5	C: a push is a way of a step
+80324D48	x:0.5	C: a push is a way of a step
+80324D64	x:0.5	C: a push is a way of a step
+80324D70	x:0.5	C: a push is a way of a step
+80462348	x:0.5	C: a push is a way of a step
+80462364	x:0.5	C: a push is a way of a step
+80462370	x:0.5	C: a push is a way of a step
+80142B64	x:0.5	C: a push is a way of a step
+80142B84	x:0.5	C: a push is a way of a step
+80142B94	x:0.5	C: a push is a way of a step
+80324D58	keep	C: a push dies away, x 0.8 a step
+80462358	keep	C: a push dies away, x 0.8 a step
+8027AA48	amount	C: counts, like 80273970
+8027AA54	amount	C: counts, like 80273970
+8040C098	len	C: animals (2, 3): the way of a step
+8040C650	len	C: animals (2, 3): the way of a step
+8040C15C	sumb	C: animals (2, 3): turns by chance
+8040C1B0	sumb	C: animals (2, 3): turns by chance
+8040C3E0	sumb	C: animals (2, 3): turns by chance
+8040C434	sumb	C: animals (2, 3): turns by chance
+8040C714	sumb	C: animals (2, 3): turns by chance
+8040C768	sumb	C: animals (2, 3): turns by chance
+8040C998	sumb	C: animals (2, 3): turns by chance
+8040C9EC	sumb	C: animals (2, 3): turns by chance
+8040CAD8	sumb	C: animals (2, 3): turns by chance
+8040CB2C	sumb	C: animals (2, 3): turns by chance
+8040CE2C	sumb	C: animals (2, 3): turns by chance
+8040CE88	sumb	C: animals (2, 3): turns by chance
+8040D168	half	C: an animal (2): at most 5 degrees a step
+801248AC	x:0.5	C: struggling free: how far the stick moved in a step
+8019C1F4	amount	C: struggling free: steps in which the stick moved fast
+8019DECC	amount	C: struggling free: steps in which the stick moved fast
+801A2484	amount	C: struggling free: steps in which the stick moved fast
+801A7FA4	amount	C: struggling free: steps in which the stick moved fast
+801B62D8	amount	C: struggling free: steps in which the stick moved fast
+804110B4	amount	C: struggling free: steps in which the stick moved fast
+8014CAB8	amount	C: struggling free: steps in which the stick moved fast
+80145A3C	amountc	C: every figure: a time, one less a step
+8013DBEC	amount	C: every figure: the same time, two more a step while it is stuck, up to 6
+800E67DC	amount	C: the player: a time from 150 down, waiting and aiming
+800E5AB0	amount	C: the player: a time from 150 down, waiting and aiming
+800EAB38	amountc	C: the player: a time from 30 down (its twin 800EAD9C: from 600)
+80421674	amountc	C: a thing that comes again after a time by chance
+801C5C84	amount	C: a doing's time
+801AE9B8	amountc	C: a doing's time
+80452BA0	amount	C: steps since this act began (one more kind of enemy)
+80454254	amount	C: steps since this act began (one more kind of enemy)
+804199C8	amount	C: a moving thing: the step in its list of times
+805343D0	amount	C: a screen's title: steps of each stage
+80534A7C	amount	C: a screen's title: steps of each stage
+80534ABC	amount	C: a screen's title: steps of each stage
+80534C18	amount	C: a screen's title: steps of each stage
+805343E0	event	C: a screen's title: its first step
+800E7054	half	C: a figure's wind-up (+FB8, up to +FBC): the player's too
+80257698	half	C: a figure's wind-up (+FB8, up to +FBC): the player's too
+8025BD9C	half	C: a figure's wind-up (+FB8, up to +FBC): the player's too
+802647C0	half	C: a figure's wind-up (+FB8, up to +FBC): the player's too
+80116A14	sumb	C: a time as a share of its length
+805BACA0	sumb	C: a time as a share of its length
+8013D810	suma	C: every figure: a time up to 90
+8018F13C	half	C: a time, one less a step
+801CD424	half	C: a time, one less a step
+803F2B44	half	C: a time, one less a step
+801834F4	half	C: a swinging thing: 3 degrees a step
+803DCB54	half	C: a list's lit line comes and goes in 8 steps
+803DCB74	half	C: a list's lit line comes and goes in 8 steps
+8011AD74	half	C: a picture's own time, up to 15
+804C51B8	half	C: a picture's time, from 50 on
+804CB3B4	half	C: a picture's time, from 50 on
+804CBDB0	half	C: a picture's time, from 50 on
+8051CF9C	half	C: a picture's own time
+8051FA9C	half	C: a picture's own time
+805817E0	half	C: a picture's own time
+805BB49C	half	C: a picture's own time
+8051FABC	onceB	C: at picture 15 of it
+8036A1E8	amount	C: the map's count of steps held still
+804203C4	amount	C: a picture's time, on the way in
+801CD3D8	amountc	C: a menu: 3 steps of afterglow
+800A2E30	amount	C: the wait before a save or the disc is read
+8038E310	amount	C: the camera in front of a wall: nearer within 8 steps
+8038E898	amount	C: the camera in front of a wall: nearer within 8 steps
+8038EE94	amount	C: the camera in front of a wall: nearer within 8 steps
+801391C8	eventr	C: a chance of one in N, drawn every step
+801394D8	eventr	C: a chance of one in N, drawn every step
+80401AF4	eventr	C: a chance of one in N, drawn every step
+80496908	eventr	C: a chance of one in N, drawn every step
+804E6334	eventr	C: a chance of one in N, drawn every step
+8013ABF0	eventl	C: a chance of one in 50, drawn every step
+801B7D8C	half	C: a move along a wall (6.2A, 6.2B and sisters): its speed, 0.52 a step
+801B7E14	half	C: a move along a wall (6.2A, 6.2B and sisters): its speed, 0.52 a step
+801B7CF8	amount	C: the same: led to its line in 3 steps
+8018BDDC	half	C: a move: 1/9 or 1/5 of the way a step
+8018BDF4	half	C: a move: 1/9 or 1/5 of the way a step
+8018C34C	half	C: a move: 1/9 or 1/5 of the way a step
+8018C364	half	C: a move: 1/9 or 1/5 of the way a step
+8018C3B4	half	C: a move: 1/9 or 1/5 of the way a step
+8018C3C8	half	C: a move: 1/9 or 1/5 of the way a step
+8018BDFC	sumb	C: the same: up by 1 a step
+8018C36C	sumb	C: the same: up by 1 a step
+8018E094	half	C: a move: a fixed way or turn a step
+80195674	half	C: a move: a fixed way or turn a step
+8019ABD0	half	C: a move: a fixed way or turn a step
+8019F3CC	half	C: a move: a fixed way or turn a step
+8019F458	half	C: a move: a fixed way or turn a step
+8019F49C	half	C: a move: a fixed way or turn a step
+8019FA34	half	C: a move: a fixed way or turn a step
+8019FAB8	half	C: a move: a fixed way or turn a step
+8019FB0C	half	C: a move: a fixed way or turn a step
+801BB6AC	half	C: a move: a fixed way or turn a step
+801BB6BC	half	C: a move: a fixed way or turn a step
+801BB7F4	half	C: a move: a fixed way or turn a step
+801BC04C	half	C: a move: a fixed way or turn a step
+801C5F58	half	C: a move: a fixed way or turn a step
+801943A8	half	C: a move: its stored way a step
+801943B8	half	C: a move: its stored way a step
+801943AC	half	C: a move: its stored way a step
+80194420	half	C: a move: its stored way a step
+8019442C	half	C: a move: its stored way a step
+80194434	half	C: a move: its stored way a step
+801C6584	half	C: a move: its stored way a step
+801C6590	half	C: a move: its stored way a step
+801C659C	half	C: a move: its stored way a step
+801C8850	half	C: a move: its stored way a step
+801C8828	amount	C: the same: its steps, counted down
+80196EE4	share	C: a move: a share of the way a step
+8019DC94	share	C: a move: a share of the way a step
+801A7954	share	C: a move: a share of the way a step
+801A7A0C	share	C: a move: a share of the way a step
+80319310	share	C: a move: a share of the way a step
+8019DCFC	amountc	C: a move: every 30th step
+80275DD8	half	C: someone held is moved: at most 1.5 a step
+80275DFC	half	C: someone held is moved: at most 1.5 a step
+80275F24	half	C: someone held is moved: at most 1.5 a step
+802B5AE8	half	C: down by a fixed way a step
+802B647C	half	C: down by a fixed way a step
+80304840	half	C: down by a fixed way a step
+8017ED0C	half	C: a move towards a place: 3 a step
+802D906C	amount	C: led along stored places, one a step
+802DA1D8	amount	C: led along stored places, one a step
+802E0454	amount	C: led along stored places, one a step
+800B2D70	half	C: rain: a drop's way
+800A9134	every2	C: drops on the picture: new ones, their way, their end
+800B00B8	half	C: a fade over the picture
+800B00C0	half	C: a fade over the picture
+800B0D74	half	C: a layer that glides over the picture
+800B0D90	half	C: a layer that glides over the picture
+8012E5D0	half	C: health that comes back or goes by itself: largest health x rate / 30 a step
+802515CC	half	C: an enemy's health that sinks: 0.02 of the largest / 30 a step
+80251568	amount	C: steps somebody stood near an enemy, up to 30
+80138E80	half	C: standing idle: a round of the animation counted in its last 1.2 pictures: once, not twice
+804364C8	half	C: a thing that goes after 45 steps out of reach
+8037FEA0	share	C: camera: its opening drawn to the goal by a share a step
+800A8D48	half	C: hair and cloth (2): push from outside x 0.033
+800A8DA8	half	C: hair and cloth (2): gravity
+800A8F04	keep	C: hair and cloth (2): x 0.9 a step
+80269B3C	half	C: a turn or a time a step, by its shape (steps.py)
+80269FE4	half	C: a turn or a time a step, by its shape (steps.py)
+8028D434	half	C: a turn or a time a step, by its shape (steps.py)
+8029566C	half	C: a turn or a time a step, by its shape (steps.py)
+802A6718	half	C: a turn or a time a step, by its shape (steps.py)
+802A82F0	half	C: a turn or a time a step, by its shape (steps.py)
+802A8794	half	C: a turn or a time a step, by its shape (steps.py)
+802B4044	half	C: a turn or a time a step, by its shape (steps.py)
+802D2164	half	C: a turn or a time a step, by its shape (steps.py)
+802E4D28	half	C: a turn or a time a step, by its shape (steps.py)
+802E4D3C	half	C: a turn or a time a step, by its shape (steps.py)
+802F0864	half	C: a turn or a time a step, by its shape (steps.py)
+8033C72C	half	C: a turn or a time a step, by its shape (steps.py)
+8033DAD8	half	C: a turn or a time a step, by its shape (steps.py)
+8033E524	half	C: a turn or a time a step, by its shape (steps.py)
+8033EEB0	half	C: a turn or a time a step, by its shape (steps.py)
+80341594	half	C: a turn or a time a step, by its shape (steps.py)
+80410654	half	C: a turn or a time a step, by its shape (steps.py)
+80418864	half	C: a turn or a time a step, by its shape (steps.py)
+8049CD70	half	C: a turn or a time a step, by its shape (steps.py)
+8039D2A0	amount	C: script: wait N steps, and the other commands' times
+8039DB8C	amount	C: script: wait N steps, and the other commands' times
+8039DF70	amount	C: script: wait N steps, and the other commands' times
+8039E38C	amount	C: script: wait N steps, and the other commands' times
+803A1EC8	amount	C: script: wait N steps, and the other commands' times
+803A1E20	event	C: script: wait N steps, and the other commands' times
+803A8A7C	amount	C: script: wait N steps, and the other commands' times
+803A9498	amount	C: script: wait N steps, and the other commands' times
+803A978C	amount	C: script: wait N steps, and the other commands' times
+803A9B48	amount	C: script: wait N steps, and the other commands' times
+8039A294	amount	C: script: wait N steps, and the other commands' times
+803B0128	amount	C: script: wait N steps, and the other commands' times
+803B10E4	amount	C: script: wait N steps, and the other commands' times
+803B20A0	amount	C: script: wait N steps, and the other commands' times
+803B45BC	amount	C: talk: the choice opens and closes in 15 steps
+803B4750	amount	C: talk: the choice opens and closes in 15 steps
+803830D0	amount	C: camera: steps since it began
+803875B4	amount	C: camera: steps since it began
+80388518	amount	C: camera: steps since it began
+8038A53C	amount	C: camera: steps since it began
+8038AE40	amount	C: camera: steps since it began
+8038B540	amount	C: camera: steps since it began
+8038BCDC	amount	C: camera: steps since it began
+8038BFE8	amount	C: camera: steps since it began
+8038C4F8	amount	C: camera: steps since it began
+8038C8D4	amount	C: camera: steps since it began
+8038CBDC	amount	C: camera: steps since it began
+8038D12C	amount	C: camera: steps since it began
+8038D488	amount	C: camera: steps since it began
+8038D7D0	amount	C: camera: steps since it began
+8038DB68	amount	C: camera: steps since it began
+8038DD90	amount	C: camera: steps since it began
+8038E1B4	amount	C: camera: steps since it began
+800E39B4	amountc	C: a time, by its shape (timers.py)
+800EAF74	amount	C: a time, by its shape (timers.py)
+800EAEF8	event	C: a time, by its shape (timers.py)
+800F093C	amountc	C: a time, by its shape (timers.py)
+800F7854	amount	C: a time, by its shape (timers.py)
+800F7C08	event	C: a time, by its shape (timers.py)
+800F7CC4	event	C: a time, by its shape (timers.py)
+80104394	amount	C: a time, by its shape (timers.py)
+80127990	amount	C: a time, by its shape (timers.py)
+80145B9C	amount	C: a time, by its shape (timers.py)
+8014D724	amount	C: a time, by its shape (timers.py)
+8017EA4C	amount	C: a time, by its shape (timers.py)
+80187F2C	amountc	C: a time, by its shape (timers.py)
+8018F21C	amount	C: a time, by its shape (timers.py)
+80192A14	amountc	C: a time, by its shape (timers.py)
+80199220	amount	C: a time, by its shape (timers.py)
+801A89BC	amount	C: a time, by its shape (timers.py)
+801AF69C	amount	C: a time, by its shape (timers.py)
+801B14C0	amount	C: a time, by its shape (timers.py)
+801B3DA4	amount	C: a time, by its shape (timers.py)
+801B630C	amount	C: a time, by its shape (timers.py)
+802298A8	amount	C: a time, by its shape (timers.py)
+80247AB8	amount	C: a time, by its shape (timers.py)
+80247AC0	event	C: a time, by its shape (timers.py)
+802494E0	amount	C: a time, by its shape (timers.py)
+8024B77C	amount	C: a time, by its shape (timers.py)
+80251EAC	amountc	C: a time, by its shape (timers.py)
+80252E9C	amount	C: a time, by its shape (timers.py)
+80256C78	amountc	C: a time, by its shape (timers.py)
+80256EE8	amount	C: a time, by its shape (timers.py)
+80268434	amountc	C: a time, by its shape (timers.py)
+80271248	amount	C: a time, by its shape (timers.py)
+80271394	amount	C: a time, by its shape (timers.py)
+8027FD7C	amount	C: a time, by its shape (timers.py)
+80284CF4	amount	C: a time, by its shape (timers.py)
+80288EBC	amount	C: a time, by its shape (timers.py)
+8028DD9C	amount	C: a time, by its shape (timers.py)
+8029D878	amount	C: a time, by its shape (timers.py)
+802BAE88	amount	C: a time, by its shape (timers.py)
+802BBABC	amount	C: a time, by its shape (timers.py)
+802BF45C	amount	C: a time, by its shape (timers.py)
+802C6440	amountc	C: a time, by its shape (timers.py)
+802C6E54	amountc	C: a time, by its shape (timers.py)
+802D8C1C	amount	C: a time, by its shape (timers.py)
+802EFCB4	amount	C: a time, by its shape (timers.py)
+802F10E4	amountc	C: a time, by its shape (timers.py)
+802F279C	amount	C: a time, by its shape (timers.py)
+802F38C8	amount	C: a time, by its shape (timers.py)
+80302044	amount	C: a time, by its shape (timers.py)
+8030FC10	amount	C: a time, by its shape (timers.py)
+8031FED0	amountc	C: a time, by its shape (timers.py)
+80322AEC	amountc	C: a time, by its shape (timers.py)
+8032CD14	amount	C: a time, by its shape (timers.py)
+8032E984	amountc	C: a time, by its shape (timers.py)
+8036AB04	amount	C: a time, by its shape (timers.py)
+80373B30	amountc	C: a time, by its shape (timers.py)
+80373C40	amount	C: a time, by its shape (timers.py)
+80379BCC	amount	C: a time, by its shape (timers.py)
+80380198	amount	C: a time, by its shape (timers.py)
+803801B8	amountc	C: a time, by its shape (timers.py)
+8038E474	amount	C: a time, by its shape (timers.py)
+8038E8A8	amount	C: a time, by its shape (timers.py)
+80399108	amount	C: a time, by its shape (timers.py)
+8039EBF4	amountc	C: a time, by its shape (timers.py)
+803A1EB8	amount	C: a time, by its shape (timers.py)
+803A2F78	amount	C: a time, by its shape (timers.py)
+803A4A18	amount	C: a time, by its shape (timers.py)
+803AA2E4	amount	C: a time, by its shape (timers.py)
+803D38E4	amountc	C: a time, by its shape (timers.py)
+803DA70C	amount	C: a time, by its shape (timers.py)
+803DC6C4	amount	C: a time, by its shape (timers.py)
+803DC720	event	C: a time, by its shape (timers.py)
+803FCF50	amount	C: a time, by its shape (timers.py)
+803FCF94	amount	C: a time, by its shape (timers.py)
+804058C8	amount	C: a time, by its shape (timers.py)
+8040D84C	amount	C: a time, by its shape (timers.py)
+80427AC0	amountc	C: a time, by its shape (timers.py)
+80454F58	amount	C: a time, by its shape (timers.py)
+804591B8	amount	C: a time, by its shape (timers.py)
+8045E5D4	amountc	C: a time, by its shape (timers.py)
+8046E0DC	amountc	C: a time, by its shape (timers.py)
+8046E11C	amount	C: a time, by its shape (timers.py)
+804789D0	amount	C: a time, by its shape (timers.py)
+804A22B4	amount	C: a time, by its shape (timers.py)
+804B31D8	amount	C: a time, by its shape (timers.py)
+804BE138	amountc	C: a time, by its shape (timers.py)
+804C12EC	amount	C: a time, by its shape (timers.py)
+804C6984	amountc	C: a time, by its shape (timers.py)
+804DA2EC	amountc	C: a time, by its shape (timers.py)
+80515EA8	amountc	C: a time, by its shape (timers.py)
+8052789C	amountc	C: a time, by its shape (timers.py)
+80529CE8	amount	C: a time, by its shape (timers.py)
+8052BDB0	amount	C: a time, by its shape (timers.py)
+80534214	amount	C: a time, by its shape (timers.py)
+80566230	amountc	C: a time, by its shape (timers.py)
+80568EEC	amount	C: a time, by its shape (timers.py)
+80569380	amount	C: a time, by its shape (timers.py)
+805696AC	amount	C: a time, by its shape (timers.py)
+8056A7F0	amount	C: a time, by its shape (timers.py)
+8059977C	amount	C: a time, by its shape (timers.py)
+805A64B0	amount	C: a time, by its shape (timers.py)
+805A6550	amount	C: a time, by its shape (timers.py)
+805A6570	amount	C: a time, by its shape (timers.py)
+805A65B4	amount	C: a time, by its shape (timers.py)
+805A7908	amountc	C: a time, by its shape (timers.py)
+80296F20	half	C: read: a jump's progress, 1 / N a step: N steps stand in the game's data (sister 8029F570)
+8029F554	half	C: read: the same
+8028B01C	half	C: read: the same, 1 / N
+8028B00C	half	C: read: the same, the other N
+8024C2B4	half	C: read: something that opens
+8024C2C8	half	C: read: and closes
+8012EFCC	half	C: read: health bar: the part that sinks after a blow, 1/200 of all a step
+803848E8	half	C: read: camera: blend over 10 steps
+8038615C	half	C: read: camera: the same in its sister
+80384DC4	sumb	C: read: camera: height by 2 a step
+80386644	sumb	C: read: camera: the same
+8038B394	sumb	C: read: camera: the same
+8038BA60	sumb	C: read: camera: the same
+80387724	share	C: read: camera: a share a step out of its table
+8038859C	share	C: read: camera: the same share
+80392620	share	C: read: camera: eased share a step
+80392820	share	C: read: camera: the same, height
+803829D8	len	C: read: camera shake: what it loses a step
+80379968	amount	C: read: camera: steps left of a way
+80115C20	share	C: read: camera set by hand: share of the way
+801152D0	len	C: read: looking round with the stick, a step
+8011546C	len	C: read: the same, up and down
+80115768	len	C: read: nearer and farther with the stick
+803DACDC	half	C: read: a figure that spins
+803DAD38	half	C: read: the same, slower
+804874C0	half	C: read: a fade
+8042C6E4	half	C: read: a whirl: its height
+8042C6F4	half	C: read: a whirl: its turn
+8043CB74	x:0.25	C: read: rope: gravity (its speed is the way of a step, so a quarter)
+8043CE70	keep	C: read: rope: 0.9 a step
+80422D14	half	C: read: something that circles
+80322B30	half	C: read: a figure's rush: gains speed
+80322B50	half	C: read: and its way of a step
+8031CB74	half	C: read: something that flies along
+80319AC4	sharea	C: read: a height followed by a share
+8030BAE0	half	C: read: a way along a curve
+8030CC44	half	C: read: the same
+802D90FC	half	C: read: a flash dies away
+802D914C	half	C: read: and comes
+801C35A0	half	C: read: aiming mark moved with the stick: gains speed
+801C35B8	len	C: read: and its way of a step
+804545F8	share	C: read: a figure drawn along: share of the way
+8045522C	share	C: read: the same (2)
+80535EC0	share	C: read: a view that follows: share of the way
+804EE7A0	share	C: read: where a figure looks
+804F2850	share	C: read: the same (2)
+804CF2DC	half	C: read: a face's movement
+804CF2EC	half	C: read: and back
+80547130	half	C: read: a figure moved by hand
+805AA88C	share	C: read: a figure led to its place
+805AA8D0	half	C: read: and the last bit
+80566D88	keep	C: read: a twist that dies away
+8056A7CC	half	C: read: a turn of 2 degrees a step
+8056A7E0	half	C: read: the same, the other way
+800E303C	amountc	C: read: an act put off by N steps
+80251C94	amountc	C: read: the same
+80154D14	amount	C: read: N steps in another dress
+80199700	amountc	C: read: an act's steps left
+801A7FC8	amountc	C: read: the same
+801B4520	amountc	C: read: the same
+801BC3C4	amountc	C: read: the same
+8024538C	amount	C: read: steps since it began
+8024539C	amount	C: read: steps left (up to 900)
+8025D7F4	amountc	C: read: steps left
+80265DB0	amountc	C: read: steps to the next puff
+802D0EEC	amount	C: read: steps since it began
+802D0F00	amount	C: read: steps left (450)
+802D0F08	amount	C: read: steps left (300)
+802E1078	amount	C: read: steps left
+802E95DC	amount	C: read: steps left
+802E960C	amount	C: read: steps since
+802ED88C	amount	C: read: steps since (sister)
+802EFBA0	amount	C: read: steps left (300)
+802EFBAC	event	C: read: and what happens at 0, once
+802F3D54	amount	C: read: steps since (its sisters 802839D0, 802851D0, 802F802C were corrected)
+802F9944	amount	C: read: the same
+803F2848	amount	C: read: steps to the next, from the data
+803F9788	amountc	C: read: steps to the next one that comes
+80411DCC	amountc	C: read: steps left
+80417AA0	amount	C: read: every N steps
+8041BB08	amount	C: read: every N steps
+8041D9B4	amount	C: read: steps left
+8042109C	amount	C: read: steps since
+80434990	amountc	C: read: steps left, three acts
+80435054	amountc	C: read: the same
+80435478	amountc	C: read: the same
+8043DBE8	amountc	C: read: steps to the next
+8044F4D8	amountc	C: read: steps left
+8044F4FC	amountc	C: read: the same
+805A79FC	amountc	C: read: steps left
+8014D770	half	C: read: a gauge that fills by itself, a step
+8014D7E8	half	C: read: the same, in the other case
+8027A9FC	len	C: read: the same gauge, drawn from all who stand by, a step
+801B479C	len	C: read: the same gauge, drained by an act
+801B63C8	half	C: read: the same, 0.1 a step
+80441D08	half	C: read: a glow that grows over 10 steps
+8051D128	half	C: read: a marker on the picture fades, 10 steps
+8051D13C	half	C: read: and comes
+8051D150	half	C: read: the same
+8051D620	half	C: read: the same, 5 steps
+8051D6B0	half	C: read: the same
+80521658	len	C: read: a view on a spring: its way of a step
+8039C2C4	again	C: read: the event scripts' "variable plus so much": the ones that do it at every step count time (the hint in the city came after half the time)
+8039C2B4	again	C: read: the same with the second kind of variable, the one that is kept
+805B1C68	again	C: read: the same in the figures' own scripts
+805B1C50	again	C: read: the same command in the figures' own scripts
+801B3C0C	holdv:29	C: read: a figure that is stuck: the place it is shaken to by chance, a new one a step
+804F5FF4	amountc	C: read: a mark of the menus (1 of 3): on for 150 steps, then off
+804F602C	amountc	C: read: the same (2)
+804F6064	amountc	C: read: the same (3)
+804F609C	amountc	C: read: the same, its second row
+804D460C	every2	C: read: a menu's shade: + 5 a step until 128
+804D50B4	every2	C: read: the same: - 10 every fifth step
+80376860	amount	C: read: a notice: steps left to show it
+803F269C	amount	C: read: a fade in over N steps
+803F26B8	amount	C: read: the same, out again
+803841F0	amountc	C: read: camera: steps to wait (as 803830D0)
+80385BB0	amountc	C: read: camera: the same in its sister
+80265B38	amountc	C: read: steps left, counted down to 0
+80265BA8	amountc	C: read: steps left, counted down to 0
+802D8D40	amountc	C: read: steps left, counted down to 0
+8032CF58	amountc	C: read: steps left, counted down to 0
+8037682C	amountc	C: read: steps left, counted down to 0
+803B56D0	amountc	C: read: steps left, counted down to 0
+80411EC0	amountc	C: read: steps left, counted down to 0
+8041D6C8	amountc	C: read: steps left, counted down to 0
+804543C4	amountc	C: read: steps left, counted down to 0
+8053F420	amountc	C: read: steps left, counted down to 0
+80274D28	amountc	C: read: steps left, counted down to 0
+802DF6A8	amountc	C: read: steps left, counted down to 0
+80301464	amountc	C: read: steps left, counted down to 0
+80509A54	amountc	C: read: steps left, counted down to 0
+8050B62C	amountc	C: read: steps left, counted down to 0
+804BFE1C	amountc	C: read: steps left, counted down to 0
+80581790	amount	C: read: steps left, counted down to 0
+802BAF68	amount	C: read: steps left, counted down to 0
+80316B0C	amount	C: read: steps since, compared with a length: its test
+80316B14	amount	C: read: steps since, compared with a length
+800E84E4	amount	C: read: steps left, counted down to 0
+801043C4	amount	C: read: steps left, counted down to 0
+80323B84	amount	C: read: steps left, counted down to 0
+8029493C	amount	C: read: steps left, counted down to 0
+8029D83C	amount	C: read: steps left, counted down to 0
+802F9418	amount	C: read: steps left, counted down to 0
+802FB080	amount	C: read: steps left, counted down to 0
+802F532C	amount	C: read: steps left, counted down to 0
+802D2254	amount	C: read: steps left, counted down to 0
+803640BC	amount	C: read: steps left, counted down to 0
+80364170	amount	C: read: steps left, counted down to 0
+8036454C	event	C: read: steps left, counted down to 0: its test
+80364690	event	C: read: steps left, counted down to 0: its test
+803682D4	amount	C: read: steps left, counted down to 0
+803D5934	amount	C: read: steps left, counted down to 0
+804E5C40	amount	C: read: steps left, counted down to 0
+804C6D94	amount	C: read: steps left, counted down to 0
+80406278	amount	C: read: steps left, counted down to 0
+8040D674	amount	C: read: steps left, counted down to 0
+801040AC	amount	C: read: steps left, counted down to 0
+80265B2C	amount	C: read: steps since, compared with a length
+8026799C	amount	C: read: steps since, compared with a length
+80267AFC	amount	C: read: steps since, compared with a length
+802A4750	amount	C: read: steps since, compared with a length
+802AC334	amount	C: read: steps since, compared with a length
+802B384C	amount	C: read: steps since, compared with a length
+802B4394	amount	C: read: steps since, compared with a length
+802BAF60	amount	C: read: steps since, compared with a length
+802BB958	amount	C: read: steps since, compared with a length
+802BFC18	amount	C: read: steps since, compared with a length
+802CDA34	amount	C: read: steps since, compared with a length
+802DF350	amount	C: read: steps since, compared with a length
+802E9CF8	amount	C: read: steps since, compared with a length
+802ED9FC	amount	C: read: steps since, compared with a length
+802FD36C	amount	C: read: steps since, compared with a length
+802FD37C	amount	C: read: steps since, compared with a length
+802FF704	amount	C: read: steps since, compared with a length
+80305774	amount	C: read: steps since, compared with a length
+80311BD4	amount	C: read: steps since, compared with a length
+803143AC	amount	C: read: steps since, compared with a length
+80316B1C	amount	C: read: steps since, compared with a length
+80339918	amount	C: read: steps since, compared with a length: its test
+8033991C	amount	C: read: steps since, compared with a length
+80346468	amount	C: read: steps since, compared with a length: its test
+80346474	amount	C: read: steps since, compared with a length
+803489BC	amount	C: read: steps since, compared with a length
+8035C4C4	amount	C: read: steps since, compared with a length
+80458928	amount	C: read: steps since, compared with a length
+80546F54	amount	C: read: steps since, compared with a length
+8037770C	amount	C: read: steps since, compared with a length
+8037C0E8	amount	C: read: steps since, compared with a length
+8037B8E4	amount	C: read: steps since, compared with a length
+8030C758	amount	C: read: steps since, compared with a length
+802CA088	amount	C: read: steps since, compared with a length
+802574A4	amount	C: read: steps since, compared with a length
+8045D1B4	amount	C: read: steps since, compared with a length
+80104464	amount	C: read: steps since, compared with a length
+80273EEC	amount	C: read: steps since, compared with a length
+8027AA80	amount	C: read: steps since, compared with a length
+8027E110	amount	C: read: steps since, compared with a length
+80416B8C	amount	C: read: steps since, compared with a length
+8017E680	amount	C: read: steps since, compared with a length
+80509A48	amount	C: read: steps since, compared with a length
+8037F7E8	amount	C: read: a filling up by one a step and down by two
+8037F804	amount	C: read: a filling up by one a step and down by two
+8028C898	amount	C: read: how far a long doing is, one a step up to its length (as 802913EC)
+80297178	amount	C: read: how far a long doing is, one a step up to its length (as 802913EC)
+802974D8	amount	C: read: how far a long doing is, one a step up to its length (as 802913EC)
+8029F7A0	amount	C: read: how far a long doing is, one a step up to its length (as 802913EC)
+8029FB28	amount	C: read: how far a long doing is, one a step up to its length (as 802913EC)
+802D3C50	amountn:2	C: read: a doing: its steps 0 and 1 are places of their own, then time
+802DA6F8	amountn:3	C: read: a doing: its steps 0, 1 and 2 are places of their own, then time
+802E0870	amountn:3	C: read: a doing: its steps 0, 1 and 2 are places of their own, then time
+802E0904	amountn:3	C: read: a doing: its steps 0, 1 and 2 are places of their own, then time
+802FD364	amountn:1	C: read: a doing: its step 0 is a place of its own, then time
+802CA084	sumb	C: read: the way that goes with the count at 802CA088
+80305750	eventr	C: read: every second count: an effect
+8029BD58	event	C: read: what comes at one count (a sound out of a list; a thing thrown)
+802A3CF4	event	C: read: what comes at one count (a sound out of a list; a thing thrown)
+802B5B5C	event	C: read: what comes at one count (a sound out of a list; a thing thrown)
+802DF940	amount	C: read: steps since, counted at the end of every step (802DF570 runs in every step)
+802AF284	amount	C: read: steps since, counted at the start of every step, compared with lengths
+802801BC	amount	C: read: steps since, counted at the start of every step; its neighbours 8027FBD4 and 8027FD7C are corrected already
+804BFB08	amount	C: read: a glow that goes up and down in 10 steps
+804875F8	amount	C: read: steps to wait until the next entry of a script
+804B8F38	amount	C: read: digits that roll in, one a step
+8050F8D0	amount	C: read: a fade in, 5 a step
+8050F8F8	amount	C: read: the fade out: its steps
+8050F90C	eventr	C: read: every fifth step of the fade out: once
+8050F924	amountc	C: read: a fade out, 5 a step
+8040FF38	amount	C: read: steps counted up to a stored length, then its state changes
+803F25FC	amount	C: read: a fade in over N steps (the one before 803F269C)
+803F2618	amount	C: read: the same, out again
+802913EC	amount	C: read: a way led along its line: the step it is at
+8028685C	amount	C: read: steps left of a doing (as 802839D0)
+803FA688	amount	C: read: a display's time: 150 or 180 steps and less
+803FA724	amount	C: read: the same, its other branch
+801144E4	amount	C: read: camera: led to its place, one N-th of the rest a step
+801144FC	nth	C: read: camera: the N-th of that
+80199104	amount	C: read: a leap: steps left, from the start of it
+8019D9FC	amount	C: read: the same in its sister
+80384224	amount	C: read: camera: a change of view over 6 steps
+80385BE4	amount	C: read: camera: the same in its sister
+802E964C	amount	C: read: steps since, its limit seconds x 30 (as 802E960C)
+802ED8CC	amount	C: read: the same (sister)
+802CA628	ray	C: read: pushed against a wall: the way and the fall of a step
+80464F64	ray	C: read: the same (2)
+80465228	ray	C: read: the same (2), in its other part
+8026A23C	half	C: read: the same (3): the way along its goal's direction, 1.63 a step
+8026A240	half	C: read: the same
+8026A248	half	C: read: the same
+802F0998	rate	C: read: the pull of a step, asked for by a call (5 places): the speeds are kept per 1/30 s, as in its 52 sisters
+802F084C	sumb	C: read: a figure's leap: its fall gathers by the length of the step
+803FA940	sumb	C: read: a thing that falls: the same
+803FA948	sumb	C: read: and its way of a step
+803FA9E4	sumb	C: read: a thing thrown: the same
+803FA9F8	vadd:3	C: read: and its way of a step, added by a call
+803FABF8	vadd:3	C: read: the same, once it has left the hand
+803FAC04	half	C: read: and its fall
+80417724	sumb	C: read: pieces thrown from above: their fall
+8041773C	vadd:4	C: read: and their way of a step
+80304460	vadd:3	C: read: a figure that flies to its goal by its own speed: the way of a step
+8030447C	sumb	C: read: and its turning
+802D917C	sumb	C: read: a value that gathers while others are near, a part a step
+80129D6C	share	C: read: every figure's head: turned to what it looks at by a share a step (first joint)
+8012A100	share	C: read: the same, the two other joints
+8048773C	share	C: read: a picture's place drawn to its goal by a share a step
+804877F4	half	C: read: it fades
+80487818	half	C: read: and comes
+80487944	half	C: read: and fades, its other branch
+8048797C	share	C: read: its place in the room drawn to its goal by a share a step
+8052D5D8	share	C: read: a camera of its own: turn, place and goal by a share a step
+8052D628	share	C: read: the same
+8052D648	share	C: read: the same
+80382E50	share	C: read: camera at a wall: from its last place by a share a step
+80382EF8	share	C: read: camera leaving a wall: the share grows over 10 steps
+80387CAC	share	C: read: camera: its distance from the last one by a share a step
+80387CF8	share	C: read: camera: its turn, the same
+803D36A0	share	C: read: a sign follows its goal by a share a step
+802457B8	len	C: read: a figure waits: time by the game's own speed (the 115th reader of it; the other four only keep the value)
+80114B4C	len	C: read: camera on a rail: its time by the second clock (-0x6180, +0xB4: 1 at 30 and at 60)
+8011516C	len	C: read: the same: its way
+80114840	len	C: read: the same: its turning
+803065D8	half	C: read: a figure sinks or rises: a part a step
+80306600	sumb	C: read: the same, its next part: a fixed way a step
+803065FC	half	C: read: and turns while it does
+801C2C34	sumb	C: read: a factor that sinks by 0.1 a step while something holds
+8028F3F4	amount	C: read: every second count one more thing thrown, at the next one in a row: the count
+8028F40C	eventr	C: read: and its test
+802261DC	half	C: read: a picture's change: one N-th a step
+801732D8	amount	C: read: steps the leader pushes against an obstacle (more than 12, 4 or 24) before the action begins
+80225F84	amountc	C: read: steps until the next effect (30 and a chance more)
+804D35C8	amountc	C: read: a wait of the lobby
+804D3B38	amount	C: read: its time that is left (900 = 30 s)
+80437818	amountc	C: read: how long people keep coming here (1500 = 50 s), beside 804377C4 (the wait before) and 80437800 (from one to the next)
+804320FC	amount	C: read: the wait before the next one comes (by chance up to 2700); its load stands far away, so no search by shape had seen it (farload.py)
+80432178	amount	C: read: how long it stays (1800 = 60 s)
+80189518	amount	C: read: a figure's order: steps to wait before the next
+801891A8	amount	C: read: the same, another order
+802643F0	amount	C: read: steps to the next choice of its way (+16DC, set again from +16E0)
+8027F93C	amount	C: read: 30 steps, then the next part of what it does
+80361010	amount	C: read: 30 steps from one mark in the world to the next
+8036A6D4	amountc	C: read: how long a slow motion lasts (+56A4; the wait before it, 8036A610, is corrected already)
+80481634	amount	C: read: 5 steps before a thing closes
+80481614	event	C: read: 5 steps before a thing closes: its test
+804980FC	amount	C: read: steps to the next small thing thrown out (+98, by chance round +90)
+804D450C	amount	C: read: 50 steps in a menu
+804C2960	amount	C: read: a wait in a menu (up to +E54)
+804BE180	amount	C: read: a menu looks every fifth step (its count is a word of the whole game, so every.py had not seen it)
+804D3BC0	amountc	C: read: another wait of it
+8013D0AC	x:0.5	C: movement (1): a blow's push upwards becomes the lasting speed, a way of a step (enemy 63: thrown 40 high in place of 7)
+80140800	x:0.5	C: movement (2): the same
+801BD780	half	C: a held figure is lifted: 0.08 x the animation's speed a step, up to 12

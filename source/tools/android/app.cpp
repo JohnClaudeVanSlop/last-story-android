@@ -10,6 +10,7 @@
 #include <jni.h>
 #include <cstdlib>
 #include <string>
+void gyro_turned(float left, float up);                 // gyro.cpp
 
 namespace {
 JNIEnv* env() { return static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv()); }
@@ -159,6 +160,7 @@ JNIEXPORT void JNICALL Java_org_laststory_port_GameActivity_below(JNIEnv* e, jcl
     video_below_window(s ? ANativeWindow_fromSurface(e, s) : nullptr, w, h);      // (with a reference of its own, the renderer gives it back)
 }
 JNIEXPORT void JNICALL Java_org_laststory_port_GameActivity_touch(JNIEnv*, jclass, jboolean on, jint buttons, jfloat lx, jfloat ly, jfloat rx, jfloat ry) { video_touch(on, (uint32_t)buttons, lx, ly, rx, ry); }
+JNIEXPORT void JNICALL Java_org_laststory_port_GameActivity_turned(JNIEnv*, jclass, jfloat left, jfloat up) { gyro_turned(left, up); }     // (gyro.cpp)
 JNIEXPORT jint JNICALL Java_org_laststory_port_GameActivity_prompts(JNIEnv*, jclass) { return (jint)video_prompts(); }
 JNIEXPORT void JNICALL Java_org_laststory_port_GameActivity_slowNote(JNIEnv* e, jclass, jstring line) { slow_note(text(e, line)); }
 JNIEXPORT jstring JNICALL Java_org_laststory_port_GameActivity_place(JNIEnv* e, jclass) { return e->NewStringUTF(video_place().c_str()); }

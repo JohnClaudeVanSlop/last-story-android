@@ -261,6 +261,13 @@ void hle_leave(PPCContext&) {
 // 40.5 MHz on the GameCube.
 using Clock = GameClock;
 Clock::time_point g_t0;
+// WIIKIT_FASTER=2: tests only: the whole game's time runs so many times as fast as the clock on the wall (its steps stay the same)
+int faster() { static const int n = [] { const char* e = std::getenv("WIIKIT_FASTER"); return e ? std::clamp(std::atoi(e), 1, 8) : 1; }(); return n; }
+std::chrono::steady_clock::time_point host_now() {
+    static const auto from = std::chrono::steady_clock::now();
+    const auto t = std::chrono::steady_clock::now();
+    return faster() == 1 ? t : from + (t - from) * faster();
+}
 std::atomic<int64_t> g_tb_offset{0};
 std::mutex g_clock_mx;                           // the decrementer's state
 bool g_dec_armed = false;
@@ -316,7 +323,7 @@ void clock_sleep(Clock::time_point wake) {
     for (;;) {
         auto left = wake - Clock::now();
         if (left <= nanoseconds(0) || g_kick.exchange(false) || os_paused()) return;
-        if (left > clock_margin + microseconds(100)) clock_block(duration_cast<nanoseconds>(left - clock_margin));
+        if (left > clock_margin + microseconds(100)) clock_block(duration_cast<nanoseconds>((left - clock_margin) / faster()));
         else std::this_thread::yield();
     }
 }
@@ -626,7 +633,7 @@ void os_snap(Snap& s, PPCContext& c) {
 GameClock::time_point GameClock::now() {
     for (;;) {
         int64_t lost = g_lost.load();
-        auto t = std::chrono::steady_clock::now() - duration(lost);
+        auto t = host_now() - duration(lost);
         int64_t f = g_frozen.load();
         if (f >= 0) return time_point(duration(f));
         if (g_lost.load() == lost) return t;               // else a pause ended meanwhile
@@ -641,7 +648,7 @@ void os_pause(bool on) {
         if (on == os_paused()) return;
         if (on) g_frozen = GameClock::now().time_since_epoch().count();
         else {
-            g_lost = std::chrono::steady_clock::now().time_since_epoch().count() - g_frozen.load();
+            g_lost = host_now().time_since_epoch().count() - g_frozen.load();
             g_frozen = -1;
         }
     }

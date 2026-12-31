@@ -16,63 +16,106 @@ final class Menu extends Panel {
         super(play, dark, dimAfter, offAfter);
         this.play = play; this.set = set;
         if (set.get("face-buttons").equals("position")) { int k = yes; yes = no; no = k; }      // as in the game
-        if (play.spots.running()) spot(); else { main(0); if (moved) touch(4); }
+        if (play.spots.running()) spot(); else { main(0); if (moved) touch(5); }
     }
 
-    // ---- the first page
+    // ---- the first page: names and order as in other games; everything else is one page further
+    private static final int QUICK = 1, CONTROLS = 2, GRAPHICS = 3, TESTING = 4;      // its rows
     private void main(int mark) {
-        page("Paused", "While you play\n" + key("quicksave") + ": quick save\n" + key("quickload") + ": load the newest\n" + key("critical") + ": keep this moment\n\nVersion " + play.version(), this::dismiss);
-        row("Go on", null, "Back to the game. Also: B, or Back.", by -> dismiss());
-        row("Quick saves", null, "The last five, to go back to. Save: " + key("quicksave") + ". Load the newest: " + key("quickload") + ".", by -> quick(0));
-        row("Critical moments", null, "Moments you marked with " + key("critical") + ". They stay until you delete them here.", by -> critical(0));
-        choice("Buttons", "face-buttons", "Switch style: A is A and B is B, as printed. Xbox style: A and B change places, and X and Y. In this menu it counts from the next time.",
-               "label", "Switch style", "position", "Xbox style");
-        row("Edit buttons", null, "Choose what each button does. Also from there: back to how it was at first.", by -> buttons(0));
-        choice("Pictures a second", "in-between", "60: the game draws 30, and a picture between each two is added, in play. 30: only the game's own, for a cooler Duo and a longer battery. The game's speed is the same, and cutscenes stay at 30.",
-               "yes", "60", "no", "30");
-        choice("Motion", "even-motion", "Only with 60 pictures. Shorter delay: what you press shows as early as possible; now and then a picture is skipped, a tiny jerk. More even: every picture is shown, but all of it a sixtieth of a second later.",
-               "no", "Shorter delay", "yes", "More even");
-        choice("Resolution in play", "resolution", "How finely the game is drawn. Higher is sharper, and more work for the graphics chip: if the game gets slow, take a lower one.",
+        page("Paused", "While you play\n" + key("quicksave") + ": quick save\n" + key("quickload") + ": quick load\n" + key("critical") + ": critical moment\n\nVersion " + play.version(), this::dismiss);
+        row("Resume", null, "Back to the game. Also: B, or Back.", by -> dismiss());
+        row("Quick Saves", null, "Save this moment, or go back to one of the last five. Quick save: " + key("quicksave") + ". Quick load: " + key("quickload") + ".", by -> quick(0));
+        row("Controls", null, "Button layout and mapping, touch controls, gyro aiming.", by -> controls(0));
+        row("Graphics", null, "Frame rate, resolution, visual effects, performance overlay.", by -> graphics(0));
+        row("Test Options", null, "Critical moments, reports, slowdown recorder, test spots.", by -> testing(0));
+        row("Quit Game", null, "Closes the game. Unsaved progress is lost.", by -> sure());
+        mark(mark);
+    }
+
+    // ---- Controls
+    private static final int MAPPING = 1, TOUCH = 2, GYRO = 3;
+    private void controls(int mark) {
+        page("Controls", "", () -> main(CONTROLS));
+        choice("Button Layout", "face-buttons", "Nintendo: A is A and B is B, as printed. Xbox: A and B change places, and X and Y. In this menu it counts from the next time.",
+               "label", "Nintendo", "position", "Xbox");
+        row("Button Mapping", null, "Choose what each button does, or reset them all.", by -> buttons(0));
+        row("Touch Controls", null, "A controller on the touch screen: on or off, sticks, size, opacity, and where each button is.", by -> touch(0));
+        if (play.gyro.there()) row("Gyro Aiming", null, "Move the device to move the crosshair: on or off, sensitivity, and direction.", by -> gyro(0));
+        row("Back", null, "", by -> main(CONTROLS));
+        mark(mark);
+    }
+
+    // ---- Graphics
+    private int effectsAt;
+    private void graphics(int mark) {
+        page("Graphics", "", () -> main(GRAPHICS));
+        frameRate();
+        choice("Resolution", "resolution", "The resolution while you play. Higher is sharper, but more work for the graphics chip: lower it if the game gets slow.",
                "1", "480p", "2", "960p", "2.25", "1080p");
-        choice("In heavy moments", "heavy-960", "Only with 1080p and 60 pictures. 960p: while a fight is too much for the graphics chip, it is drawn a little less sharp and stays smooth; then 1080p again. Always 1080p: sharper, but some pictures are left out.",
-               "yes", "960p", "no", "Always 1080p");
-        choice("Resolution in cutscenes", "cutscene-resolution", "The same, for cutscenes only.",
-               "0", "as in play", "1", "480p", "2", "960p", "2.25", "1080p");
-        row("Picture effects", null, "Glow, colours, blur in the distance, light rays, shadows: as the game was made, or without.", by -> effects(0));
-        row("Save a report", null, "For a glitch you just saw: keeps the pictures of the last ten seconds, the log, the settings and the place, for Claude to fetch. While playing: press both sticks in together.",
+        choice("Dynamic Resolution", "heavy-960", "Only with 1080p and 60 FPS. On: drops to 960p while a fight is too much for the graphics chip, then goes back to 1080p. Off: always 1080p, but some frames may be skipped.",
+               "no", "Off", "yes", "On");
+        choice("Cutscene Resolution", "cutscene-resolution", "The resolution in cutscenes.",
+               "0", "Same as Gameplay", "1", "480p", "2", "960p", "2.25", "1080p");
+        choice("Frame Pacing", "even-motion", "Only with 60 FPS. Low latency: your presses show as early as possible, but a frame may be skipped now and then. Smooth: every frame is shown, one sixtieth of a second later.",
+               "no", "Low Latency", "yes", "Smooth");
+        effectsAt = rows.size();
+        row("Visual Effects", null, "Bloom, colour grading, depth of field, light shafts and shadows.", by -> effects(0));
+        choice("Performance Overlay", "small-display", "A small line at the top while you play: frames per second, the game's own frame rate, and battery.", "no", "Off", "yes", "On");
+        if (Below.screen(play) != null) choice("Bottom Screen", "bottom-screen", "On: your party and the map are on the lower screen, and the top one is free of them. Off: everything is on the top screen. If you switch the lower screen off yourself, choose Off here too.", "no", "Off", "yes", "On");
+        row("Back", null, "", by -> main(GRAPHICS));
+        mark(mark);
+    }
+    /** One row over two settings: in-between (pictures added between the game's 30) and, in a program that can, true-60 (the game itself at 60). */
+    private void frameRate() {
+        final boolean can = android.system.Os.getenv("TLS_HAS60") != null;
+        final String[] names = can ? new String[] {"30 FPS", "60 FPS Interpolated", "60 FPS Adaptive", "60 FPS Native"} : new String[] {"30 FPS", "60 FPS"};
+        final Row[] r = {null};
+        r[0] = row("Frame Rate", names[rate(can)], can
+            ? "Interpolated: the game runs at 30, and frames are added in between. Native: the game itself runs at 60 and also responds sooner (still being tested). Adaptive: native, but interpolated where a place is too heavy. Cutscenes stay at 30."
+            : "60: smoother; the game runs at 30, and frames are added in between. 30: a cooler device and longer battery life. The game's speed is the same. Cutscenes stay at 30.", by -> {
+            int n = Math.floorMod(rate(can) + by, names.length);
+            change("in-between", n == 0 ? "no" : "yes");
+            if (can) change("true-60", n == 3 ? "yes" : n == 2 ? "room" : "no");
+            value(r[0], names[n]);
+        });
+    }
+    private int rate(boolean can) {
+        String t = can ? set.get("true-60") : "no";
+        return t.equals("yes") ? 3 : t.equals("room") ? 2 : set.yes("in-between") ? 1 : 0;
+    }
+
+    // ---- Test Options
+    private static final int CRITICAL = 0, SLOW = 2, SPOTS = 3;
+    private void testing(int mark) {
+        page("Test Options", "You need none of this to play. It helps Claude to find and fix faults.", () -> main(TESTING));
+        row("Critical Moments", null, "Moments you marked with " + key("critical") + ". They stay until you delete them here.", by -> critical(0));
+        row("Save Report", null, "For a glitch you just saw: keeps the last ten seconds of pictures, the log, the settings and the place. While playing: " + key("report") + ".",
             by -> { play.report(); dismiss(); });
-        choice("Small display", "small-display", "A small line at the top while you play: the game's speed (30 is full speed), new pictures a second, battery.", "no", "Off", "yes", "On");
-        if (Below.screen(play) != null) choice("Bottom screen", "bottom-screen", "On: your party and the map are on the lower screen, and the top one is free of them. Off: everything is on the top screen. If you switch the lower screen off yourself, choose Off here too.", "no", "Off", "yes", "On");
-        touchAt = rows.size();
-        row("Touch controller", null, "A controller on the touch screen, for when there is no other: on or off, its sticks, its size, and where each icon is.", by -> touch(0));
-        slowAt = rows.size();
-        row("Slow places", null, "The app records slow places by itself while you play, for Claude to look at later: on or off, what it found, and the space used.", by -> slow(0));
-        spotsAt = rows.size();
-        row("Test spots", null, "Short places to play for Claude, who plays the same presses again later to test new versions. Your own game waits meanwhile.", by -> spots(0));
-        row("Quit", null, "Closes the game. What was not saved in the game is lost.", by -> sure());
+        row("Slowdown Recorder", null, "Records slow places by itself while you play: on or off, what it found, and the space used.", by -> slow(0));
+        row("Test Spots", null, "Short places to play for Claude, who plays the same presses again later to test new versions. Your own game waits meanwhile.", by -> spots(0));
+        row("Back", null, "", by -> main(TESTING));
         mark(mark);
     }
     private void sure() {
-        page("Quit?", "What was not saved in the game is lost.", () -> main(0));
-        row("Go on playing", null, "", by -> dismiss());
+        page("Quit Game?", "Unsaved progress is lost.", () -> main(TESTING + 1));
+        row("Cancel", null, "", by -> main(TESTING + 1));
         row("Quit", null, "", by -> { quit = true; dismiss(); });
         mark(0);
     }
 
     // ---- the picture's effects (tls.cpp's Look)
-    private static final int EFFECTS = 10;      // its row on the first page
     private void effects(int mark) {
-        page("Picture effects", "As it is at first, everything is as the game was made. Changes show when you go back to the game.", () -> main(EFFECTS));
-        choice("Glow", "glow", "Bright places shine a little over their edges.", "yes", "On", "no", "Off");
-        choice("Colours of a place", "colour-grading", "The game tints each place: a cold forest, a warm town. Off: plain colours.", "yes", "On", "no", "Off");
-        choice("Blur in the distance", "depth-blur", "In some places what is far away, or very near, is drawn unsharp.", "yes", "On", "no", "Off");
-        choice("Light rays", "light-rays", "In some places rays of light fall into the picture.", "yes", "On", "no", "Off");
-        choice("Shadows of characters", "shadows", "Simple: as the game was made. Detailed: the shadow on the ground is that of the whole figure. A little more work.", "simple", "Simple", "detailed", "Detailed");
-        row("All as the game was made", null, "", by -> {
+        page("Visual Effects", "By default everything is as in the original game. Changes show when you go back to the game.", () -> graphics(effectsAt));
+        choice("Bloom", "glow", "Bright places glow a little over their edges.", "yes", "On", "no", "Off");
+        choice("Colour Grading", "colour-grading", "The game tints each place: a cold forest, a warm town. Off: plain colours.", "yes", "On", "no", "Off");
+        choice("Depth of Field", "depth-blur", "In some places what is far away, or very near, is blurred.", "yes", "On", "no", "Off");
+        choice("Light Shafts", "light-rays", "Rays of light in some places.", "yes", "On", "no", "Off");
+        choice("Shadow Quality", "shadows", "Standard: as in the original game. High: a character's shadow shows the whole figure. A little more work.", "simple", "Standard", "detailed", "High");
+        row("Reset to Default", null, "As in the original game.", by -> {
             for (String k : new String[] {"glow", "colour-grading", "depth-blur", "light-rays", "shadows"}) change(k, Settings.one(k).values[0]);
             effects(5);
         });
-        row("Back", null, "", by -> main(EFFECTS));
+        row("Back", null, "", by -> graphics(effectsAt));
         mark(mark);
     }
 
@@ -85,83 +128,100 @@ final class Menu extends Panel {
         return r;
     }
     private void quick(int mark) {
-        page("Quick saves", "Choose one to go back to it. The game's own saves stay as they are.", () -> main(1));
+        page("Quick Saves", "Choose one to go back to it. The game's own saves stay as they are.", () -> main(QUICK));
+        row("New Quick Save", null, "Keeps this moment, as " + key("quicksave") + " does while you play. The oldest of five makes room.", by -> { dismiss(); new Thread(play.saves::quickSave).start(); });
         java.util.List<java.io.File> l = play.saves.quick();
         java.io.File before = play.saves.before();
-        for (int i = 0; i < l.size(); ++i) { final int me = i; java.io.File f = l.get(i); entry(f, Saves.title(f), i == 0 ? "The newest." : "", by -> load(f, () -> quick(me))); }
+        for (int i = 0; i < l.size(); ++i) { final int me = rows.size(); java.io.File f = l.get(i); entry(f, Saves.title(f), i == 0 ? "The newest." : "", by -> load(f, () -> quick(me))); }
         if (before != null) { final int me = rows.size(); entry(before, "Before the last load\n" + Saves.title(before), "What was there when you last loaded: for a wrong press.", by -> load(before, () -> quick(me))); }
-        if (rows.isEmpty()) note("None yet. While playing: " + key("quicksave") + ".");
-        row("Back", null, "", by -> main(1));
+        if (l.isEmpty()) note("None yet.");
+        row("Back", null, "", by -> main(QUICK));
         mark(mark);
     }
     private void critical(int mark) {
         java.util.List<java.io.File> l = play.saves.critical();
-        page("Critical moments", l.size() + " kept. Never replaced or deleted by themselves.", () -> main(2));
+        page("Critical Moments", l.size() + " kept. Never replaced or deleted by themselves.", () -> testing(CRITICAL));
         for (int i = 0; i < l.size(); ++i) {
             final int me = i; java.io.File f = l.get(i);
             entry(f, GameActivity.number(f) + ".  " + Saves.title(f), Saves.info(f, "no state").isEmpty() ? "" : "A report only, it cannot be loaded: " + Saves.info(f, "no state") + ".", by -> moment(f, me));
         }
         if (rows.isEmpty()) note("None yet. While playing: " + key("critical") + ".");
-        row("Back", null, "", by -> main(2));
+        row("Back", null, "", by -> testing(CRITICAL));
         mark(mark);
     }
     private void moment(java.io.File f, int row) {
-        page("Critical moment " + GameActivity.number(f), Saves.title(f) + ", " + Saves.info(f, "place") + ", version " + Saves.info(f, "version") + ". With it are kept: the pictures before it, the log, the settings and a copy of the game's own saves.", () -> critical(row));
-        row("Back to the list", null, "", by -> critical(row));
-        if (Saves.state(f).exists()) row("Load it", null, "Asks once more.", by -> load(f, () -> moment(f, row)));
-        if (Saves.state(f).exists()) row("Turn it into a test spot", null, "A copy goes into the list of test spots. The moment itself stays as it is.", by -> { new Thread(() -> play.spots.fromCritical(f)).start(); critical(row); });
-        row("Delete it", null, "Asks once more.", by -> {
-            page("Delete moment " + GameActivity.number(f) + "?", "It is gone for good then.", () -> moment(f, row));
-            row("Keep it", null, "", b -> moment(f, row));
-            row("Delete it for good", null, "", b -> { play.sign(play.saves.delete(f) ? "Deleted." : "It could not be deleted."); critical(0); });
+        page("Critical Moment " + GameActivity.number(f), Saves.title(f) + ", " + Saves.info(f, "place") + ", version " + Saves.info(f, "version") + ". With it are kept: the pictures before it, the log, the settings and a copy of the game's own saves.", () -> critical(row));
+        row("Back", null, "", by -> critical(row));
+        if (Saves.state(f).exists()) row("Load", null, "Asks once more.", by -> load(f, () -> moment(f, row)));
+        if (Saves.state(f).exists()) row("Make It a Test Spot", null, "A copy goes into the list of test spots. The moment itself stays as it is.", by -> { new Thread(() -> play.spots.fromCritical(f)).start(); critical(row); });
+        row("Delete", null, "Asks once more.", by -> {
+            page("Delete moment " + GameActivity.number(f) + "?", "This cannot be undone.", () -> moment(f, row));
+            row("Cancel", null, "", b -> moment(f, row));
+            row("Delete", null, "", b -> { play.sign(play.saves.delete(f) ? "Deleted." : "It could not be deleted."); critical(0); });
             mark(0);
         });
         mark(0);
     }
     private void load(java.io.File f, Runnable goBack) {
         if (GameActivity.snapInfo(Saves.state(f).getPath()).isEmpty()) {
-            page("It cannot be loaded", "The file is damaged, or was made by a version that keeps them differently.", goBack);
+            page("Cannot Be Loaded", "The file is damaged, or was made by a version that keeps them differently.", goBack);
             row("Back", null, "", by -> goBack.run());
             mark(0);
             return;
         }
-        page("Load this one?", Saves.title(f) + ". The game goes back to that moment. What is now is kept as \"Before the last load\".", goBack);
-        row("No, back", null, "", by -> goBack.run());
-        row("Yes, load it", null, "", by -> { dismiss(); new Thread(() -> play.saves.load(f)).start(); });
+        page("Load This Save?", Saves.title(f) + ". The game goes back to that moment. What is now is kept as \"Before the last load\".", goBack);
+        row("Cancel", null, "", by -> goBack.run());
+        row("Load", null, "", by -> { dismiss(); new Thread(() -> play.saves.load(f)).start(); });
         mark(0);
     }
 
     // ---- the controller on the touch screen (TouchPad)
     private void touch(int mark) {
-        page("Touch controller", "The icons show what a button does. ZL aims: hold it, aim with the left stick, and slide down to A to shoot.\n\nThe wheel at the top opens this menu. The eye beside it hides all the icons, and shows them again.", () -> main(touchAt));
-        choice("Show it", "touch-controller", "At all times: also while you play with a controller. Until a controller is used: it goes when you press a button there, and the eye brings it back. Off: nothing of it is there, not even the eye.", "always", "At all times", "auto", "Until a controller is used", "off", "Off");
-        choice("Sticks", "touch-sticks", "When you slide: nothing is to be seen until a finger slides, on the left half for walking, on the right half for the camera. Always there: both stay on the screen, in their places.", "slide", "When you slide", "always", "Always there");
-        choice("Size of all", "touch-size", "How large the icons are, all together. One by one: Move and resize.", "0.85", "Small", "1", "Normal", "1.15", "Large");
-        choice("Vibration", "touch-vibration", "A light tick when you press one of the icons. Android's own setting for vibration on touch must be on too.", "yes", "Light", "no", "Off");
-        choice("How clear", "touch-strength", "Faint: more of the game is seen through it.", "0.6", "Faint", "1", "Normal", "1.4", "Strong");
-        row("Move and resize", null, "Drag each icon to where you want it, or tap it and make it smaller or larger. With Sticks on Always there, the sticks too.", by -> { move = true; dismiss(); });
-        row("All icons as at first", null, "Their places and their own sizes.", by -> { change("touch-places", "standard"); play.sign("The icons are as they were at first."); });
-        row("Back", null, "", by -> main(touchAt));
+        page("Touch Controls", "The icons show what a button does. ZL aims: hold it, aim with the left stick, and slide down to A to shoot.\n\nThe wheel at the top opens this menu. The eye beside it hides all the icons, and shows them again.", () -> controls(TOUCH));
+        choice("Show", "touch-controller", "Auto: shown until you press a button on a controller; the eye brings them back. Always: also while you play with a controller. Off: nothing is shown, not even the eye.", "off", "Off", "auto", "Auto", "always", "Always");
+        choice("Sticks", "touch-sticks", "Floating: a stick appears where your finger slides, on the left half for walking, on the right half for the camera. Fixed: both stay on the screen, in their places.", "slide", "Floating", "always", "Fixed");
+        choice("Button Size", "touch-size", "The size of all buttons together. One by one: Edit Layout.", "0.85", "Small", "1", "Medium", "1.15", "Large");
+        choice("Vibration", "touch-vibration", "A light tick when you press a button on the screen. Android's own setting for vibration on touch must be on too.", "no", "Off", "yes", "On");
+        choice("Opacity", "touch-strength", "Low: more of the game is seen through the buttons.", "0.6", "Low", "1", "Medium", "1.4", "High");
+        row("Edit Layout", null, "Drag each button to where you want it, or tap it to make it smaller or larger. With Sticks on Fixed, the sticks too.", by -> { move = true; dismiss(); });
+        row("Reset Layout", null, "All buttons back to their default places and sizes.", by -> { change("touch-places", "standard"); play.sign("Layout reset to default."); });
+        row("Back", null, "", by -> controls(TOUCH));
+        mark(mark);
+    }
+
+    // ---- aiming by moving the device (Gyro)
+    private void gyro(int mark) {
+        page("Gyro Aiming", "While the crosshair is on the screen, turn and tilt the device to move it. The stick goes on working beside it. Without a crosshair nothing moves.", () -> controls(GYRO));
+        choice("Gyro Aiming", "gyro", "", "no", "Off", "yes", "On");
+        final String[] far = {"0", "Off", "0.5", "50%", "1", "100%", "1.5", "150%", "2", "200%", "3", "300%"};
+        choice("Horizontal Sensitivity", "gyro-side", "How far the crosshair goes when you turn the device left or right. 100%: as far as you turn it.", far);
+        choice("Vertical Sensitivity", "gyro-up", "How far it goes when you tilt the device up or down. 100%: as far as you tilt it.", far);
+        choice("Invert Horizontal", "gyro-side-way", "On: turning the device left moves the crosshair right.", "normal", "Off", "reversed", "On");
+        choice("Invert Vertical", "gyro-up-way", "On: tilting the device up moves the crosshair down.", "normal", "Off", "reversed", "On");
+        row("Reset to Default", null, "", by -> {
+            for (String k : new String[] {"gyro", "gyro-side", "gyro-up", "gyro-side-way", "gyro-up-way"}) change(k, Settings.one(k).values[0]);
+            gyro(5);
+        });
+        row("Back", null, "", by -> controls(GYRO));
         mark(mark);
     }
 
     // ---- test spots
-    private int touchAt, slowAt, spotsAt;                // their rows on the first page
     private void spot() {
-        page("Test spot", "The test waits. Your own moment is kept, and your saves are not touched.", this::dismiss);
-        row("Go on with the test", null, "", by -> dismiss());
-        row("Stop the test", null, "Back to your own moment. What was recorded so far is kept.", by -> { play.spots.stop(); dismiss(); });
+        page("Test Spot", "The test waits. Your own moment is kept, and your saves are not touched.", this::dismiss);
+        row("Resume Test", null, "", by -> dismiss());
+        row("Stop Test", null, "Back to your own moment. What was recorded so far is kept.", by -> { play.spots.stop(); dismiss(); });
         mark(0);
     }
     private void spots(int mark) {
         java.io.File left = play.spots.left();
-        page("Test spots", "Choose one and play it. Your present moment is kept first and comes back by itself; nothing is saved into your own saves.", () -> main(spotsAt));
+        page("Test Spots", "Choose one and play it. Your present moment is kept first and comes back by itself; nothing is saved into your own saves.", () -> testing(SPOTS));
         if (left != null) {
-            row("Go back to your own moment", null, "From " + Saves.title(left) + ", when the game was closed during a test.", by -> { dismiss(); play.spots.goBackTo(); });
-            row("Let that moment go", null, "Asks once more.", by -> {
-                page("Let it go?", "Your moment from " + Saves.title(left) + " is gone for good then. Your saves stay.", () -> spots(1));
-                row("Keep it", null, "", b -> spots(1));
-                row("Let it go", null, "", b -> { play.spots.forget(); spots(0); });
+            row("Return to Your Game", null, "From " + Saves.title(left) + ", when the game was closed during a test.", by -> { dismiss(); play.spots.goBackTo(); });
+            row("Discard That Moment", null, "Asks once more.", by -> {
+                page("Discard It?", "Your moment from " + Saves.title(left) + " is deleted. This cannot be undone. Your saves stay.", () -> spots(1));
+                row("Cancel", null, "", b -> spots(1));
+                row("Discard", null, "", b -> { play.spots.forget(); spots(0); });
                 mark(0);
             });
         } else for (java.io.File f : play.spots.all()) {
@@ -170,30 +230,30 @@ final class Menu extends Panel {
             r.value.setText(n == 0 ? "" : n == 1 ? "played once" : "played " + n + " times");
             picture(r, Saves.picture(f));
         }
-        if (rows.isEmpty()) note("None yet. Claude puts them here. You can also make one: Critical moments, choose one, Turn it into a test spot.");
-        row("Back", null, "", by -> main(spotsAt));
+        if (rows.isEmpty()) note("None yet. Claude puts them here. You can also make one: Critical Moments, choose one, Make It a Test Spot.");
+        row("Back", null, "", by -> testing(SPOTS));
         mark(mark);
     }
     private void spotOne(java.io.File f, int row) {
         page(Spots.name(f), Spots.what(f) + " " + Spots.takes(f) + " It ends by itself, after three minutes at most. To stop sooner: \"Stop test\" on the screen, or this menu.", () -> spots(row));
         row("Start", null, "Counts down 3, 2, 1.", by -> { dismiss(); new Thread(() -> play.spots.start(f)).start(); });
-        row("Not now", null, "", by -> spots(row));
-        if (Spots.yours(f) || Spots.slowPlace(f)) row("Take it off the list", null, "The moment or slow place it came from stays.", by -> { play.spots.takeOff(f); spots(0); });
+        row("Back", null, "", by -> spots(row));
+        if (Spots.yours(f) || Spots.slowPlace(f)) row("Remove from List", null, "The moment or slow place it came from stays.", by -> { play.spots.takeOff(f); spots(0); });
         mark(0);
     }
 
     // ---- slow places
     private void slow(int mark) {
-        page("Slow places", play.slow.where(), () -> main(slowAt));
-        choice("Record slow places", "slowdown-recorder", "On: when the game gets slow, the figures, your presses, some pictures and a start moment are kept. Your own saves are never touched.", "yes", "On", "no", "Off");
+        page("Slowdown Recorder", play.slow.where(), () -> testing(SLOW));
+        choice("Record Slowdowns", "slowdown-recorder", "On: when the game gets slow, the figures, your presses, some pictures and a start moment are kept. Your own saves are never touched.", "no", "Off", "yes", "On");
         java.util.List<java.io.File> l = play.slow.all();
         for (int i = 0; i < l.size(); ++i) {
             final int me = i + 1; java.io.File f = l.get(i);
             Row r = row(Saves.title(f), null, how(f), by -> slowOne(f, me));
-            r.value.setText(Saves.info(f, "place") + (Slow.spot(f) ? "  (test spot)" : Slow.kept(f) ? "  (kept)" : ""));
+            r.value.setText(Saves.info(f, "place") + (Slow.spot(f) ? "  (test spot)" : Slow.kept(f) ? "  (locked)" : ""));
         }
         if (l.isEmpty()) note("None yet.");
-        row("Back", null, "", by -> main(slowAt));
+        row("Back", null, "", by -> testing(SLOW));
         mark(mark);
     }
     /** How bad, in words. */
@@ -202,31 +262,31 @@ final class Menu extends Panel {
         if (kind.equals("crash")) return "The game ended by itself: " + Saves.info(f, "why") + ".";
         if (kind.equals("freeze")) return "The game stood still.";
         int n = play.slow.times(f);
-        return "Slowest: " + Saves.info(f, "worst") + " of 30. Slow for " + Saves.info(f, "under-29") + " s; longest wait for a frame " + Saves.info(f, "longest-frame") + " ms. " + (n == 1 ? "Once here." : n + " times here.");
+        return "Slowest: " + Saves.info(f, "worst") + " of 30. Slow for " + Saves.info(f, "under-29") + " s; longest frame " + Saves.info(f, "longest-frame") + " ms. " + (n == 1 ? "Once here." : n + " times here.");
     }
     private void slowOne(java.io.File f, int row) {
         page(Saves.title(f), Saves.info(f, "place") + ", version " + Saves.info(f, "version") + ", " + Slow.mb(Slow.size(f)) + ". " + how(f), () -> slow(row));
-        row("Back to the list", null, "", by -> slow(row));
+        row("Back", null, "", by -> slow(row));
         boolean keep = Slow.kept(f), spot = Slow.spot(f);
-        if (!spot) row(keep ? "Do not keep it for good" : "Keep it for good", null, keep ? "It may then go when room is needed." : "It never goes by itself then.", by -> { play.slow.keep(f, !keep); slowOne(f, row); });
-        if (Saves.state(f).exists()) row(spot ? "No test spot any more" : "Turn it into a test spot", null, "It is then in the list of test spots, to be played for a test, and is kept until you take it off.", by -> { play.slow.spot(f, !spot); slowOne(f, row); });
-        row("Delete it", null, "Asks once more.", by -> {
-            page("Delete it?", "It is gone for good then. Your own saves are not touched.", () -> slowOne(f, row));
-            row("Keep it", null, "", b -> slowOne(f, row));
-            row("Delete it for good", null, "", b -> { play.sign(play.slow.delete(f) ? "Deleted." : "It could not be deleted."); slow(0); });
+        if (!spot) row(keep ? "Unlock" : "Lock", null, keep ? "It may be deleted by itself when room is needed." : "It is never deleted by itself.", by -> { play.slow.keep(f, !keep); slowOne(f, row); });
+        if (Saves.state(f).exists()) row(spot ? "Remove from Test Spots" : "Make It a Test Spot", null, "It is then in the list of test spots, to be played for a test, and is kept until you take it off.", by -> { play.slow.spot(f, !spot); slowOne(f, row); });
+        row("Delete", null, "Asks once more.", by -> {
+            page("Delete It?", "This cannot be undone. Your own saves are not touched.", () -> slowOne(f, row));
+            row("Cancel", null, "", b -> slowOne(f, row));
+            row("Delete", null, "", b -> { play.sign(play.slow.delete(f) ? "Deleted." : "It could not be deleted."); slow(0); });
             mark(0);
         });
         mark(0);
     }
 
-    // ---- Edit buttons
+    // ---- Button Mapping
     private boolean xbox() { return set.get("face-buttons").equals("position"); }
     private Map<String, String> table() { return Buttons.read(set.get("buttons")); }
 
     private void buttons(int mark) {
         waiting = null;
-        page("Edit buttons", "Choose an action, then press the button for it.", () -> main(4));
-        row("Reset to default", null, "All buttons as they were at first.", by -> { change("buttons", Buttons.STANDARD); play.sign("The buttons are as they were at first."); buttons(0); });
+        page("Button Mapping", "Choose an action, then press the button for it.", () -> controls(MAPPING));
+        row("Reset to Default", null, "All buttons back to their defaults.", by -> { change("buttons", Buttons.STANDARD); play.sign("Buttons reset to default."); buttons(0); });
         Map<String, String> m = table();
         for (Buttons.Act a : Buttons.ACTS) {
             StringBuilder also = new StringBuilder();
@@ -245,7 +305,7 @@ final class Menu extends Panel {
     private void ask(Buttons.Act a, int row) {
         page(a.name, a.own ? "Press the button, or hold two or three together and let go." : "Press the button.", () -> buttons(row));
         note("Now: " + Buttons.words(table().get(a.key), xbox()));
-        row("Leave it as it is", null, "By touch, or by Android's Back.", by -> buttons(row));
+        row("Cancel", null, "By touch, or by Android's Back.", by -> buttons(row));
         mark(0);
         waiting = a; waitingRow = row; pressed.clear(); held.clear(); armed = false;
         getWindow().getDecorView().postDelayed(() -> armed = true, 250);
@@ -291,11 +351,11 @@ final class Menu extends Panel {
         StringBuilder names = new StringBuilder();
         for (Buttons.Act o : others) names.append(names.length() > 0 ? ", " : "").append(o.name);
         String was = m.get(a.key);
-        page("Used twice", Buttons.words(b, xbox()) + " already does: " + names + ".", () -> buttons(row));
+        page("Already in Use", Buttons.words(b, xbox()) + " already does: " + names + ".", () -> buttons(row));
         if (others.size() == 1 && (!was.contains("+") || others.get(0).own))
-            row("Swap the two", null, others.get(0).name + " then gets " + Buttons.words(was, xbox()) + ".", by -> { m.put(a.key, b); m.put(others.get(0).key, was); change("buttons", Buttons.text(m)); buttons(row); });
-        row("Use it for both", null, "Every press then does both.", by -> { m.put(a.key, b); change("buttons", Buttons.text(m)); buttons(row); });
-        row("Leave it as it was", null, "", by -> buttons(row));
+            row("Swap", null, others.get(0).name + " then gets " + Buttons.words(was, xbox()) + ".", by -> { m.put(a.key, b); m.put(others.get(0).key, was); change("buttons", Buttons.text(m)); buttons(row); });
+        row("Use for Both", null, "Every press then does both.", by -> { m.put(a.key, b); change("buttons", Buttons.text(m)); buttons(row); });
+        row("Cancel", null, "", by -> buttons(row));
         mark(0);
     }
     /** A combination of buttons the game uses: it sees the first one before the second is there. */
@@ -323,6 +383,6 @@ final class Menu extends Panel {
         boolean kept = set.set(key, v);
         android.util.Log.i("laststory", "menu: " + key + " = " + v + (kept ? "" : " (not written)"));
         if (!kept) play.sign("The setting could not be saved: it lasts until the game is closed.");
-        if (key.equals("small-display")) play.display(); else if (key.equals("bottom-screen")) play.below.look(); else if (key.startsWith("touch-")) play.touchLook(); else GameActivity.option(key, v);
+        if (key.equals("small-display")) play.display(); else if (key.equals("bottom-screen")) play.below.look(); else if (key.startsWith("touch-")) play.touchLook(); else if (key.startsWith("gyro")) play.gyroLook(); else GameActivity.option(key, v);
     }
 }

@@ -26,7 +26,7 @@ final class Settings {
     }
 
     /** The buttons: any table that makes sense. */
-    private static final One BUTTONS = new One("buttons", "what each button does, by the menu's Edit buttons", Buttons.STANDARD) {
+    private static final One BUTTONS = new One("buttons", "what each button does, by the menu's Button Mapping", Buttons.STANDARD) {
         @Override boolean takes(String v) { return Buttons.valid(v); }
     };
 
@@ -54,7 +54,13 @@ final class Settings {
         new One("touch-size", "how large its icons are, all together", "1", "0.85", "1.15"),
         new One("touch-strength", "how clearly it is seen", "1", "0.6", "1.4"),
         new One("touch-vibration", "a light vibration when one of its buttons is pressed: yes or no (Android's own setting for touch vibration must be on too)", ownButtons() ? "no" : "yes", ownButtons() ? "yes" : "no"),
-        new One("touch-places", "where its icons are and how large each is, by the menu's Move and resize", "standard") { @Override boolean takes(String v) { return TouchPad.valid(v); } },
+        new One("touch-places", "where its icons are and how large each is, by the menu's Edit Layout", "standard") { @Override boolean takes(String v) { return TouchPad.valid(v); } },
+        new One("gyro", "aiming by moving the device, only while the game shows its crosshair (yes, no)", "yes", "no"),
+        new One("gyro-side", "how far the crosshair goes to the side when the device is turned (1: as far as the device)", "1", "0", "0.5", "1.5", "2", "3"),
+        new One("gyro-up", "the same up and down, when it is tilted", "1", "0", "0.5", "1.5", "2", "3"),
+        new One("gyro-side-way", "to the side: normal or reversed", "normal", "reversed"),
+        new One("gyro-up-way", "up and down: normal or reversed", "normal", "reversed"),
+        new One("true-60", "still being tested: the game itself runs 60 steps a second in play (no, yes, room: only where the device keeps up)", "no", "yes", "room"),
         new One("slowdown-recorder", "records slow places by itself while you play, for Claude to look at later (yes, no)", "yes", "no"),
         new One("language", "en, fr, es, de, it (after a restart)", "en", "fr", "es", "de", "it"),
         new One("sound", "sound (yes, no; after a restart)", "yes", "no"),
@@ -146,6 +152,7 @@ final class Settings {
         env("LASTSTORY_BUTTONS", Buttons.text(Buttons.read(get("buttons"))));
         env("WIIKIT_FACE", get("face-buttons"));
         env("WIIKIT_INBETWEEN", yes("in-between") ? "1" : "0");
+        env("TLS_60", yes("true-60") ? "1" : get("true-60").equals("room") ? "2" : "0");
         env("WIIKIT_IBSCENES", yes("cutscenes-60") ? "1" : "0");
         env("WIIKIT_IBHOLD", yes("even-motion") ? "1" : "0");
         env("WIIKIT_PIXELSHIFT", yes("pixel-shift") ? "1" : "0");

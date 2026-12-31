@@ -14,12 +14,31 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <iterator>
 #include <string>
 #include <thread>
 #include <vector>
 
+#ifdef TLS_WATCHING
+void wt_frame(uint32_t step);                          // the true 60 search's build (true60/watch.cpp)
+#endif
+#ifdef TLS_TRUE60
+#ifdef WIIKIT_SPLIT                                    // the game's own library finds these in this one (runtime/part.h)
+#define T60_OUT __attribute__((visibility("default")))
+#else
+#define T60_OUT
+#endif
+T60_OUT double g_t60_len = 1;                          // the 60-step experiment's build (true60/t60.h)
+T60_OUT uint32_t g_t60_tick = ~0u;
+T60_OUT bool g_t60_half = false;
+void (*g_t60_seen)(uint32_t) = nullptr, (*g_t60_random)() = nullptr, (*g_t60_probe)(PPCContext&) = nullptr; uint32_t (*g_t60_steps)() = nullptr;      // tests only: true60/probe.cpp
+T60_OUT double g_t60_sum = 1;
+#endif
+
 namespace {
+
+uint32_t g_step = 0;                                   // the game's steps since the start or since a quick save was loaded
 
 // The engine's frame ring (atn_graphics_device.cpp): 5 x {FIFO wptr, 0, XFB,
 // token}, +0x50 the last written (5: empty), +0x52 the next to leave.
@@ -99,6 +118,162 @@ void peek(PPCContext& c) {
 }
 void frame_mode(PPCContext& c);
 bool in_event(PPCContext& c);
+uint32_t game_task(PPCContext& c);
+bool g_ever_loaded = false;
+bool g_loaded = false;                                  // a quick save was just put in place
+#ifdef TLS_TRUE60
+// TLS_60=2: 60 only where there is room, else the game's 30 with in-between pictures. A step is late when the next picture comes more than 1.1 retraces
+// after the last; 8 late ones of 40: 30 steps, for at least 3 s, and twice as long after each new failure (at most a minute). Back when a step's own work
+// has stayed under 12 ms of the 16.7. TLS_60FLIP=N (tests): changes over at every N-th step, whatever the load; TLS_60SLOW=ms: a step is that much longer.
+std::chrono::steady_clock::time_point step_begin{}, step_end{};          // the last step's work: from the picture before to its own
+bool room_for_sixty(bool now) {
+    static const int flip = std::getenv("TLS_60FLIP") ? std::atoi(std::getenv("TLS_60FLIP")) : 0;
+    static bool sixty = true;
+    static uint32_t bad = 0, n = 0, good = 0; static double hold = 3, work = 0;
+    static std::chrono::steady_clock::time_point last{}, since{}, came{};
+    const auto t = std::chrono::steady_clock::now();
+    const double gap = std::chrono::duration<double, std::milli>(t - last).count(), mine = std::chrono::duration<double, std::milli>(step_end - step_begin).count();
+    last = t;
+    if (flip) { if (++n % flip == 0) sixty = !sixty; return sixty; }
+    if (gap > 500 || gap < 0) { n = bad = good = 0; return sixty; }        // a load, a pause
+    work += (mine - work) * 0.1;
+    const double here = std::chrono::duration<double>(t - since).count();
+    if (sixty) {
+        if (!now) return sixty;                                          // (a cutscene: 30 anyway)
+        if (gap > 18.4) ++bad;
+        if (++n < 40) return sixty;
+        if (bad >= 8) { hold = std::chrono::duration<double>(t - came).count() < 20 ? std::min(hold * 2, 60.0) : 3; sixty = false; since = t; good = 0; rt_log("true60: no room (%u of %u late, %.1f ms a step): 30 for %.0f s", bad, n, work, hold); }
+        n = bad = 0;
+    } else {
+        good = work < 12 ? good + 1 : 0;
+        if (here > hold && good > 45) { sixty = true; came = t; n = bad = 0; rt_log("true60: room again (%.1f ms a step)", work); }
+    }
+    return sixty;
+}
+struct Steps { Steps() { g_t60_steps = [] { return g_ever_loaded ? g_step : 0u; }; } } steps_since_load;      // tests only: true60/probe.cpp
+// 0: the game's 30, 1: 60, 2: 60 where there is room. TLS_60 at the start, the menu's true-60 (no, yes, room) while it runs.
+std::atomic<int> want_sixty{std::getenv("TLS_60") ? std::atoi(std::getenv("TLS_60")) : 0};
+#ifdef __ANDROID__
+const int has60 = setenv("TLS_HAS60", "1", 1);          // the menu asks for it: this program can
+#endif
+// TLS_60=1: 60 steps a second in play; cutscenes stay at 30. The target rate (+0x550 of the object at -0x6718(r13)) is the
+// engine's own; the speed (+0x3A4) is left to the game, which changes it itself: the step is made shorter where it is read.
+void t60_frame(PPCContext& c) {
+    static bool wait = std::getenv("TLS_60FROM") != nullptr;      // tests: TLS_60FROM=slow: at 30 until the game first slows itself down (a move's slow motion), then as TLS_60 says
+    if (wait) if (const uint32_t e = ld32(c.r[13] - 0x6718); e >= 0x80000000u && e < 0x94000000u && g_step > 1000) { const float v = as_f32(ld32(e + 0x3A4)); wait = !(v > 0.1f && v < 0.95f); }
+    const int want60 = wait ? 0 : want_sixty.load(std::memory_order_relaxed);
+    static bool on = false;                            // from the first wish for 60 on: switched off again, the steps are put back below
+    on = on || want60 == 1 || want60 == 2;
+    const bool loaded = g_loaded;
+    g_loaded = false;
+    if (!on && !loaded) return;
+    const uint32_t o = ld32(c.r[13] - 0x6718);
+    if (o < 0x80000000u || o >= 0x94000000u) return;
+    if (!on) {                                         // a quick save made at 60 holds the 60: back to the game's own, once
+        const uint32_t g2 = ld32(c.r[13] - 0x67E0);
+        if (g2 < 0x80000000u || g2 >= 0x94000000u || ld32(o + 0x550) != 60 || ld32(g2 + 0xCC)) return;
+        st32(o + 0x550, 30);
+        st32(g2 + 0xCC, 1);
+        rt_log("true60: the quick save was made at 60 steps; back to 30");
+        return;
+    }
+    const uint32_t g = game_task(c);
+    static const int fix = std::getenv("TLS_60FIX") ? std::atoi(std::getenv("TLS_60FIX")) : 7;
+    static bool now = false;
+    bool half = g && !in_event(c) && ld32(0x8087FE78) != 1;
+    if (want60 != 1 && (want60 != 2 || !room_for_sixty(now))) { if (half && now && g_t60_tick) half = true; else half = false; }        // (down only after both halves of a step)
+    if (half != now) {
+        rt_log("true60: %s from step %u, rate %u, speed %g", half ? "60 steps" : "30 steps", g_step, ld32(o + 0x550), as_f32(ld32(o + 0x3A4)));
+        now = half;
+        g_t60_half = half && (fix & 4);
+        static const bool all_shown = !std::getenv("TLS_60LOST");      // (tests: as it was, some pictures lost)
+        video_sixty(half && all_shown);
+        g_t60_sum = half && (fix & 2) ? 0.5 : 1;
+        g_t60_len = half ? 0.5 : 1;
+        g_t60_tick = ~0u;
+    } else if (half && (fix & 1)) g_t60_tick = ~g_t60_tick;
+    if (const uint32_t want = half ? 60 : 30; ld32(o + 0x550) != want) st32(o + 0x550, want);
+    // the graphics object's "only at every second retrace" (+0xCC, read before and after each retrace)
+    if (const uint32_t g2 = ld32(c.r[13] - 0x67E0); g2 >= 0x80000000u && g2 < 0x94000000u) {
+        static uint32_t had = 1;
+        if (const uint32_t v = ld32(g2 + 0xCC); half && v) { had = v; st32(g2 + 0xCC, 0); }
+        else if (!half && !v && had) st32(g2 + 0xCC, had);
+    }
+}
+// TLS_WORDS=81234567,8123...: these words of memory at every step into words.tsv (step, then each word in hex)
+void t60_words() {
+    static FILE* f = nullptr;
+    static std::vector<uint32_t> at;
+    static const char* list = std::getenv("TLS_WORDS");
+    if (!list || !std::strcmp(list, "chars")) return;
+    if (!f) {
+        f = std::fopen("words.tsv", "wb");
+        for (char* e; *list; list = *e == ',' ? e + 1 : e) { const unsigned long v = std::strtoul(list, &e, 16); if (e == list) break; at.push_back((uint32_t)v); }
+        list = "";
+    }
+    if (!f) return;
+    std::fprintf(f, "%u", g_step);
+    for (uint32_t a : at) std::fprintf(f, "\t%08X", ld32(a));
+    std::fputc('\n', f);
+    if (g_step % 60 == 0) std::fflush(f);
+}
+// TLS_WORDS=chars: every figure (hunt.cpp says what one is) at every step into chars.tsv: step, address, class, +55C and +560 (what it does), place, turn
+void t60_chars() {
+    static const bool on = std::getenv("TLS_WORDS") && !std::strcmp(std::getenv("TLS_WORDS"), "chars");
+    if (!on) return;
+    static FILE* f = std::fopen("chars.tsv", "wb");
+    static std::vector<uint32_t> who;
+    static uint32_t n = 0;
+    if (!f) return;
+#ifdef TLS_TRUE60
+    static FILE* rf = std::fopen("rate.tsv", "wb"); static int was = -1;      // from which step on the game runs 60 steps (1) or 30 (0: scenes)
+    if (rf && was != (int)g_t60_half) { was = g_t60_half; std::fprintf(rf, "%u\t%d\n", g_step, was); std::fflush(rf); }
+    static const std::string mem = std::string(",") + (std::getenv("TLS_MEMSTEP") ? std::getenv("TLS_MEMSTEP") : "") + ",";      // the memory at these steps, for runs without a quick save (spots.cpp's TLS_MEMAT needs one)
+    if (mem.size() > 2 && mem.find("," + std::to_string(g_step) + ",") != std::string::npos)
+        if (FILE* m = std::fopen(("trace.txt." + std::to_string(g_step) + ".bin").c_str(), "wb")) { std::fwrite(host(0x80000000u), 1, 0x01800000u, m); std::fwrite(host(0x90000000u), 1, 0x04000000u, m); std::fclose(m); }
+#endif
+    if (n++ % 20 == 0) {
+        who.clear();
+        for (uint32_t a = 0x81000000u; a < 0x817FE000u; a += 0x20) if (ld32(a + 8) == 0x58544153u && ld32(a + 12) == 0x4B544147u && ld32(a) >= 0x80700000u) who.push_back(a);
+    }
+    for (uint32_t a : who) {
+        const uint32_t vt = ld32(a);
+        if (ld32(a + 8) != 0x58544153u || vt < 0x80700000u || vt >= 0x808A0000u) continue;
+        const uint32_t t = ld32(vt), p = t >= 0x80700000u && t < 0x808A0000u ? ld32(t) : 0;
+        char name[40] = {};
+        for (int i = 0; p >= 0x80700000u && p < 0x808A0000u && i < 39 && ld8(p + i); ++i) name[i] = (char)ld8(p + i);
+        if (!std::strstr(name, "Player") && !std::strstr(name, "Enemy") && !std::strstr(name, "Npc") && std::strncmp(name, "Em", 2)) continue;
+        std::fprintf(f, "%u\t%08X\t%s\t%X\t%X", g_step, a, name, ld32(a + 0x55C), ld32(a + 0x560));
+        for (uint32_t w : {0x528u, 0x52Cu, 0x530u, 0x538u, 0x7D8u}) std::fprintf(f, "\t%g", (double)as_f32(ld32(a + w)));
+        std::fputc('\n', f);
+    }
+}
+// TLS_COST=1: the processor cycles this thread (the game's own) used for each step into cost.tsv (step, cycles, cycles a ms).
+// Cycles of the thread itself: another program on the same computer hardly changes them.
+#ifdef _WIN32
+extern "C" __declspec(dllimport) int __stdcall QueryThreadCycleTime(void*, unsigned long long*);
+extern "C" __declspec(dllimport) void* __stdcall GetCurrentThread();
+std::atomic<unsigned long long> draw_first{0}, draw_last{0};    // the thread's cycles at the step's first and last model
+void t60_cost() {
+    static const bool on = std::getenv("TLS_COST") != nullptr;
+    if (!on) return;
+    static FILE* f = std::fopen("cost.tsv", "wb");
+    static unsigned long long was = 0;
+    static const auto t0 = std::chrono::steady_clock::now();
+    static const unsigned long long c0 = __builtin_ia32_rdtsc();
+    unsigned long long now = 0;
+    QueryThreadCycleTime(GetCurrentThread(), &now);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    if (f && was && now > was) std::fprintf(f, "%u\t%llu\t%.0f\t%lld\t%lld\n", g_step, now - was, ms > 1 ? (double)(__builtin_ia32_rdtsc() - c0) / ms : 0.0,
+                                             draw_first ? (long long)(draw_first - was) : -1ll, draw_first ? (long long)(draw_last - was) : -1ll);
+    draw_first = 0;
+    if (f && g_step % 60 == 0) std::fflush(f);
+    was = now;
+}
+#else
+void t60_cost() {}
+#endif
+#endif
 // ---- the picture's effects, each to be left out by the menu (default: the game's own look)
 // The screen effects are objects that fn_800A9558 queues for each picture; what draws one is the word at +0x10 of its table. Left out, that
 // word names the game's own empty function (80046218), which stands in the word beside it anyway. The characters' shadows on the ground have
@@ -115,6 +290,9 @@ constexpr int kShadows = std::size(kLook);
 std::atomic<uint32_t> look_off{0};                     // a bit for each that is left out; kShadows: the shadows
 uint32_t look_shadows = 0;                             // what the game had there
 bool look_option(const std::string& name, const std::string& v) {
+#ifdef TLS_TRUE60
+    if (name == "true-60") { want_sixty = v == "yes" ? 1 : v == "room" ? 2 : 0; return true; }
+#endif
     int i = 0;
     while (i < kShadows && name != kLook[i].code && (!*kLook[i].name || name != kLook[i].name)) ++i;
     if (i == kShadows && name != "shadows") return false;
@@ -143,6 +321,11 @@ void swap_frame(PPCContext& c) {
     }
     if (peek_on) peek(c);
     frame_mode(c);
+#ifdef TLS_TRUE60
+    static const int slow60 = std::getenv("TLS_60SLOW") ? std::atoi(std::getenv("TLS_60SLOW")) : 0;
+    if (slow60) { const auto u = std::chrono::steady_clock::now() + std::chrono::milliseconds(slow60); while (std::chrono::steady_clock::now() < u) std::this_thread::yield(); }
+    step_end = std::chrono::steady_clock::now();
+#endif
     ring("swap", c);
     o_swap(c);
     ring("swap>", c);
@@ -156,6 +339,24 @@ void swap_frame(PPCContext& c) {
     c.r[3] = level;
     ppc_call_indirect(c, kOSRestoreInterrupts);
     spots_frame(in_event(c));
+    ++g_step;
+#ifdef TLS_TRUE60
+    t60_cost();
+    t60_words();
+    t60_chars();
+    t60_frame(c);
+    if (g_t60_probe) g_t60_probe(c);
+    step_begin = std::chrono::steady_clock::now();
+#endif
+#ifdef TLS_WATCHING
+    // TLS_SPEED=0.5: the game's own speed (+0x3A4), wherever the game has it at 1: who follows it moves half as far
+    static const char* slower = std::getenv("TLS_SPEED");
+    static const float speed = slower ? (float)std::atof(slower) : 1.0f;
+    if (const uint32_t o = ld32(c.r[13] - 0x6718); slower && o >= 0x80000000u && o < 0x94000000u && ld32(o + 0x3A4) == 0x3F800000u) st32(o + 0x3A4, as_u32(speed));
+#endif
+#ifdef TLS_WATCHING
+    wt_frame(g_step);
+#endif
     // the picture is out and the next not begun: the moment for a snapshot (snap.h; it may not return from here)
     look_put(c, true);
     snap_point(c, in_event(c) ? "not during a cutscene" : nullptr);
@@ -452,7 +653,7 @@ void strap_step(PPCContext& c) {
 void strap_draw(PPCContext& c) { if (strap_shown()) o_strap_draw(c); }
 
 void install() {
-    snap_set_layer([](Snap& s) { s(read_done, read_result); if (s.in) spots_loaded(); });
+    snap_set_layer([](Snap& s) { s(read_done, read_result); if (s.in) { spots_loaded(); g_step = 0; g_loaded = g_ever_loaded = true; } });
     // A quick save remembers that the game has its save file: the game makes one, all zeros, as a new game begins, and later only
     // writes slots into it. Where there is none (only the quick saves were moved, or the file was removed), the next save would
     // be a lone slot, which the game calls corrupted. 17 slots of 79200 bytes and the heads.
@@ -497,3 +698,92 @@ void install() {
 RtGameLayer layer("The Last Story", install);
 
 }  // namespace
+#ifdef TLS_TRUE60
+// TLS_RAND=1: who draws random numbers, and how often, into rand.tsv: the address after the call, how many (a chance taken anew at every step comes twice as often at 60)
+T60_OUT void t60_rand(uint32_t from) {
+    if (g_t60_random) { g_t60_random(); return; }
+    static const bool on = std::getenv("TLS_RAND") != nullptr;
+    if (!on) return;
+    static std::map<uint32_t, uint32_t> n;
+    static uint32_t all = 0, told = 0;
+    ++n[from]; ++all;
+    if (g_step < told + 60) return;
+    told = g_step;
+    if (FILE* f = std::fopen("rand.tsv", "wb")) { for (auto& [a, k] : n) std::fprintf(f, "%08X\t%u\n", a, k); std::fclose(f); }
+}
+// A place drawn by chance in every step ("holdv", patch60.py): the step between gets the one of the whole step before it, each object its own.
+// The game's scripts count time in their own variables: "add 1", carried out at every step. The program sees it by the variable having been raised or lowered by a few at the step just
+// before as well; then the step between does not count. (Something counted once, a thing picked up, a figure beaten, is counted at once, on either kind of step.)
+// (kept = the second kind of variable, 4096 of them, the ones that go into the save)
+T60_OUT bool t60_again(uint32_t manager, uint32_t var, uint32_t to, bool kept) {
+    if (var > (kept ? 0xFFFu : 0xFFu) || manager < 0x80000000u || manager >= 0x94000000u) return false;
+    static uint32_t last[0x1100], before[0x1100], row[0x1100];
+    const int32_t by = (int32_t)(to - ld32(manager + var * 4 + (kept ? 0x10E4 : 0x50E4)));
+    if (!by || by > 4 || by < -4) return false;
+    if (kept) var += 0x100;
+    if (last[var] != g_step) { before[var] = last[var]; last[var] = g_step; row[var] = before[var] + 1 == g_step ? row[var] + 1 : 0; if (row[var] == 60) rt_log("script: variable %s%u is counted at every step (by %d, now %u, step %u)", kept ? "k" : "", kept ? var - 0x100 : var, by, to, g_step); }
+    return !g_t60_tick && before[var] + 1 == g_step;
+}
+T60_OUT void t60_holdv(uint32_t at, uint32_t object, uint32_t to) {
+    struct K { uint32_t at, object, v[3]; };
+    static K kept[32]; static uint32_t next = 0;
+    K* k = std::find_if(kept, kept + 32, [&](const K& x) { return x.at == at && x.object == object; });
+    if (g_t60_tick) {
+        if (k == kept + 32) { k = &kept[next++ & 31]; k->at = at; k->object = object; }
+        for (int i = 0; i < 3; ++i) k->v[i] = ld32(to + 4 * i);
+    } else if (k != kept + 32) for (int i = 0; i < 3; ++i) st32(to + 4 * i, k->v[i]);
+}
+// A build made with T60_TALLY=1 (patch60.py): in which steps each slowed count runs, into tally.tsv: address, how often in all, in how many
+// steps, in how many of them neither the step before nor the one after had it. Nearly all alone = it counts events (shots, presses), not time.
+void t60_tally(uint32_t at) {
+    if (g_t60_seen) { g_t60_seen(at); return; }                        // (true60/probe.cpp)
+    struct T { uint32_t all = 0, steps = 0, alone = 0, last = 0, before = 0; };
+    static T* const n = (T*)std::calloc(0x700000 / 4, sizeof(T));      // (a place a word of the game's code)
+    static std::vector<uint32_t> met;
+    static uint32_t told = 0;
+    T& t = n[(at - 0x80000000u) >> 2 & 0x1BFFFF]; if (!t.all++) met.push_back(at);
+    const uint32_t s = g_step + 2;                                    // (0: never)
+    if (s < t.last) t.last = t.before = 0;                            // a quick load
+    if (s != t.last) {
+        ++t.steps;
+        if (t.last && t.last - t.before > 1 && s - t.last > 1) ++t.alone;      // the last one had no neighbour
+        t.before = t.last; t.last = s;
+    }
+    if (g_step < told) told = 0;
+    if (g_step < told + 60) return;
+    told = g_step;
+    if (FILE* f = std::fopen("tally.tsv", "wb")) { for (uint32_t a : met) { const T& k = n[(a - 0x80000000u) >> 2 & 0x1BFFFF]; std::fprintf(f, "%08X\t%u\t%u\t%u\n", a, k.all, k.steps, k.alone); } std::fclose(f); }
+}
+T60_OUT void t60_draw() {
+#ifdef _WIN32
+    static const bool on = std::getenv("TLS_COST") != nullptr;
+    if (!on) return;
+    unsigned long long now = 0;
+    QueryThreadCycleTime(GetCurrentThread(), &now);
+    if (!draw_first) draw_first = now;
+    draw_last = now;
+#endif
+}
+// The main loop's calls one by one (patches.tsv, "mark"): the cycles from one mark to the next belong to the first; into parts.tsv.
+T60_OUT void t60_mark(uint32_t at) {
+#ifdef _WIN32
+    static const bool on = std::getenv("TLS_COST") != nullptr;
+    if (!on) return;
+    static std::map<uint32_t, unsigned long long> sum;
+    static uint32_t last = 0, from = 0;
+    static unsigned long long was = 0;
+    unsigned long long now = 0;
+    QueryThreadCycleTime(GetCurrentThread(), &now);
+    if (last && now > was) sum[last] += now - was;
+    last = at; was = now;
+    if (g_step < from) { sum.clear(); from = 0; }          // a quick load: anew
+    if (g_step >= from + 60 && at < 0x80479B00u) {
+        if (static FILE* f = std::fopen("parts.tsv", "wb"); f) {
+            for (auto& [a, v] : sum) std::fprintf(f, "%u\t%u\t%08X\t%llu\n", from, g_step, a, v);
+            std::fflush(f);
+        }
+        sum.clear(); from = g_step;
+    }
+#endif
+}
+#endif

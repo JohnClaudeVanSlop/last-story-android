@@ -25,9 +25,9 @@ final class Buttons {
         new Act("up", "Command mode: up", "up", false), new Act("down", "Command mode: down", "down", false),
         new Act("left", "Command mode: left", "left", false), new Act("right", "Command mode: right", "right", false),
         new Act("plus", "The Wii's + button", "start", false), new Act("minus", "The Wii's \u2212 button", "select", false),
-        new Act("quicksave", "Quick save", "select+r1", true), new Act("quickload", "Quick load", "select+l1", true),
-        new Act("critical", "Critical moment", "select+r2", true),
-        new Act("report", "Save a report", "l3+r3", true),
+        new Act("quicksave", "Quick Save", "select+r1", true), new Act("quickload", "Quick Load", "select+l1", true),
+        new Act("critical", "Critical Moment", "select+r2", true),
+        new Act("report", "Save Report", "l3+r3", true),
     };
     private static final String[][] NAMES = {
         {"a", "A"}, {"b", "B"}, {"x", "X"}, {"y", "Y"}, {"l1", "L1"}, {"r1", "R1"}, {"l2", "L2"}, {"r2", "R2"}, {"l3", "left stick pressed"}, {"r3", "right stick pressed"},

@@ -3543,6 +3543,11 @@ std::string ib_gaps;                                   // the flips of this seco
 // ahead of its flip. One frame at most, and back to VI's own if the flip does not come. WIIKIT_IBAHEAD=0: never.
 const bool ib_ahead = !(std::getenv("WIIKIT_IBAHEAD") && std::getenv("WIIKIT_IBAHEAD")[0] == '0');
 constexpr double DUE_MS = 25;                          // since it was handed over: two retraces, less a half for the jitter
+// A game at 60: it flips at the retrace, just as the renderer looks. Now and then the renderer was first: the old picture once more, and at the next
+// retrace the game was one further (1 to 2 a second never seen, Pocket 6, 29 Dec). So a frame that was handed over before the retrace is shown at
+// it, flipped to or not.
+std::atomic<bool> sixty_on{false};
+std::atomic<Clock::rep> retrace_at{0};                 // when the last retrace was
 // The picture for this retrace. With in-between frames on, a flip shows the
 // halfway picture first, and the frame itself from the next retrace on.
 const Tex* picture() {
@@ -3558,7 +3563,8 @@ const Tex* picture() {
     // WIIKIT_IBHOLD=0: no picture is held back for a flip that comes early. Up
     // to a retrace less delay, and a few of the game's pictures a second go
     // unseen. On Android that is how it is unless the settings say otherwise.
-    const bool hold = ib_hold;
+    const bool hold = ib_hold, sixty = sixty_on.load(std::memory_order_relaxed);
+    if (sixty) ib_fast = true;
     auto real = [&](const Tex* t) {                    // the frame `shown` itself, for the first time
         real_shown = true;
         ++ibs.reals;
@@ -3581,18 +3587,20 @@ const Tex* picture() {
     static uint32_t ahead_at = 0, ahead_age = 0;
     if (ahead && s < ahead) {
         auto a = xfbs.find(ahead_at);
-        if (++ahead_age > 6 || !ib_on) { ++ibs.never; refused = ahead; ahead = 0; shown = 0; order = 0; }
+        if (++ahead_age > 6 || !(ib_on || sixty)) { ++ibs.never; refused = ahead; ahead = 0; shown = 0; order = 0; }
         else if (a != xfbs.end() && xfb_serial[ahead_at] == ahead) { it = a; s = ahead; }
     } else {
         ahead = 0;
-        if (ib_ahead && ib_on && !ib_fast && s == flipped && s == shown && flip_age >= 1) {      // two retraces since, and no flip
+        if (sixty ? s == flipped && s == shown                                                   // no flip at this retrace
+                  : ib_ahead && ib_on && !ib_fast && s == flipped && s == shown && flip_age >= 1) {      // two retraces since, and no flip
             uint64_t next = ~0ull;
             uint32_t at = 0;
             for (const auto& [addr, n] : xfb_serial) if (n > s && n < next) next = n, at = addr;
             auto a = xfbs.find(at);
             auto h = handed.find(next);
             if (next != ~0ull && next != refused && a != xfbs.end() && a->second.name && h != handed.end() &&
-                std::chrono::duration<double, std::milli>(Clock::now() - h->second).count() >= DUE_MS) {
+                (sixty ? h->second.time_since_epoch().count() <= retrace_at.load(std::memory_order_relaxed)
+                       : std::chrono::duration<double, std::milli>(Clock::now() - h->second).count() >= DUE_MS)) {
                 ahead = next; ahead_at = at; ahead_age = 0;
                 it = a; s = next;
                 ++ibs.ahead;
@@ -3610,7 +3618,7 @@ const Tex* picture() {
             ib_gaps += " " + std::to_string(std::min(flip_age, 9u)) + "/" + (h == handed.end() ? "-" : std::to_string((int)std::chrono::duration<double, std::milli>(Clock::now() - h->second).count()));
         }
         quick = flip_age <= 1 ? quick + 1 : 0;
-        ib_fast = quick >= 2 && !ib_force;                          // a game at 60 frames a second leaves no room
+        ib_fast = sixty || (quick >= 2 && !ib_force);               // a game at 60 frames a second leaves no room
         flipped = s;
         flip_age = 0;
     }
@@ -4668,7 +4676,9 @@ ClassicState video_classic_look(int chan) {
 void video_set_rumble(int chan, bool on) {
     if (chan >= 0 && chan < 4) rumble_want[chan] = on;
 }
+void video_sixty(bool on) { sixty_on.store(on, std::memory_order_relaxed); }
 void video_retrace() {
+    retrace_at.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
     retraces.fetch_add(1);
     if (wake) SDL_SignalSemaphore(wake);
 }

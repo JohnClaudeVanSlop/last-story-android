@@ -96,7 +96,7 @@ final class Spots {
             wipe(d);
             if (!d.mkdirs() || !own().mkdirs()) { quit("the folder could not be made."); return; }
             if (!room()) { quit("the 2 GB for tests are full. Claude has to fetch them first."); return; }
-            if (d.getUsableSpace() < ROOM) { quit("less than 400 MB free on the Duo."); return; }
+            if (d.getUsableSpace() < ROOM) { quit("less than 400 MB free on the device."); return; }
             copy(nand(), new File(home(), "nand"));
             File s = new File(Setup.home(a), "settings.txt");
             if (s.exists()) Files.copy(s.toPath(), new File(d, "settings.txt").toPath());
@@ -178,7 +178,7 @@ final class Spots {
                 } else {
                     page("Your own moment", "The game was closed during a test spot. Your own moment from before it is kept (" + Saves.title(own()) + ", " + Saves.info(own(), "place") + ").", back);
                     row("Go back to it", null, "The game goes on from there.", by -> { dismiss(); new Thread(Spots.this::goBack).start(); });
-                    row("Not now", null, "It stays kept: pause menu, Test spots.", by -> dismiss());
+                    row("Not now", null, "It stays kept: pause menu, Test Options, Test Spots.", by -> dismiss());
                 }
                 mark(0);
             }

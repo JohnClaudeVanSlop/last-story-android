@@ -26,7 +26,7 @@ final class Report {
     static File begin(GameActivity a, File reports, String kind) {
         try {
             reports.mkdirs();
-            if (reports.getUsableSpace() < ROOM) { a.sign("Not saved: less than 300 MB free on the Duo."); return null; }
+            if (reports.getUsableSpace() < ROOM) { a.sign("Not saved: less than 300 MB free on the device."); return null; }
             int n = 0;
             String[] there = reports.list();
             if (there != null) for (String s : there) if (s.matches("\\d{3,}-.*")) n = Math.max(n, Integer.parseInt(s.substring(0, s.indexOf('-'))));

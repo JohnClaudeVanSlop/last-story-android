@@ -126,7 +126,7 @@ class Panel extends Dialog {
         Row r = new Row();
         LinearLayout box = new LinearLayout(game);
         box.setOrientation(LinearLayout.HORIZONTAL); box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setPadding(px(12), px(6), px(12), px(6)); box.setMinimumHeight(px(42));
+        box.setPadding(px(12), px(4), px(12), px(4)); box.setMinimumHeight(px(39));       // seven fit on a page
         r.name = new GameText(game, 19, Look.TEXT, GameFont.CAPS); r.value = new GameText(game, 16, Look.VALUE, GameFont.CAPS); if (value != null) r.value.turns(); r.box = box; r.act = act; r.about = more; r.turns = value != null;
         r.name.setText(name);
         box.addView(r.name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -162,7 +162,7 @@ class Panel extends Dialog {
         for (int k = 0; k < rows.size(); ++k) { Row o = rows.get(k); o.box.setBackground(k == at ? Look.bar(dp) : null); o.name.lit(k == at); o.value.lit(k == at); }
         Row r = rows.get(at);
         about.setText(r.about);
-        yesHint.set(yes == KeyEvent.KEYCODE_BUTTON_A ? "A" : "B", r.turns ? "Change" : "Choose");
+        yesHint.set(yes == KeyEvent.KEYCODE_BUTTON_A ? "A" : "B", r.turns ? "Change" : "Select");
         noHint.set(no == KeyEvent.KEYCODE_BUTTON_B ? "B" : "A", "Back"); noHint.setVisibility(back == STAY ? View.INVISIBLE : View.VISIBLE);
         scroll.post(() -> {
             int top = r.box.getTop(), low = r.box.getBottom(), y = scroll.getScrollY(), h = scroll.getHeight();
@@ -222,7 +222,7 @@ class Panel extends Dialog {
     }
 
     // ---- buttons and touch
-    /** For a page that waits for a button itself (Edit buttons); true: taken. */
+    /** For a page that waits for a button itself (Button Mapping); true: taken. */
     protected boolean caught(KeyEvent e) { return false; }
     protected boolean caught(MotionEvent e) { return false; }
 

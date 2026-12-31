@@ -127,6 +127,11 @@ def translate(out, src):
     sys.argv = ["recomp", os.path.join(out, "sys", "main.dol"), "--out", src, "--symbols", k("names.tsv"), "--hooks", k("tls-hooks.txt"),
                 "--resume", k("resume.txt"), "--called", k("called.txt"), "--savers", k("savers.txt")]
     m.main()
+    # true 60: the listed instructions changed in what was just written (off, they give the same numbers)
+    import runpy
+    os.environ["T60_SRC"] = os.environ["T60_DST"] = os.path.abspath(src)
+    sys.argv = ["patch60"]
+    runpy.run_path(k("true60/patch60.py"), run_name="__main__")
 
 
 def main():

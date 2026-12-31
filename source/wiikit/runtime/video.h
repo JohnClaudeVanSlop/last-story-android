@@ -146,6 +146,7 @@ bool video_enabled();                       // false with --no-video: the stream
 bool video_submit(Record& rec, int frames, int wait_ms = -1, const std::chrono::steady_clock::time_point* at = nullptr);   // at: when the game was done with it, if not now
 void video_gp_thread_begins();        // gx.cpp's own thread for the commands, from itself: named, watched, hinted
 void video_set_xfb(uint32_t top_field_addr); // VI: the XFB being scanned out (physical)
+void video_sixty(bool on);                   // the game itself draws at every retrace: no in-between pictures, and none of its own lost
 void video_retrace();                        // VI: a vertical retrace happened
 void video_set_lines(uint32_t lines);        // VI: lines of picture scanned out (of 480 for NTSC)
 // The EFB as the CPU reads it (GXPeekARGB, GXPeekZ at 0xC8000000): once

@@ -42,8 +42,9 @@ public class GameActivity extends SDLActivity {
         below.begin();
         getSystemService(android.hardware.input.InputManager.class).registerInputDeviceListener(plugged, later);
         touchLook();
+        gyroLook();
     }
-    @Override protected void onDestroy() { getSystemService(android.hardware.input.InputManager.class).unregisterInputDeviceListener(plugged); below.end(); super.onDestroy(); }
+    @Override protected void onDestroy() { gyro.run(false); getSystemService(android.hardware.input.InputManager.class).unregisterInputDeviceListener(plugged); below.end(); super.onDestroy(); }
 
     /** The Duo's Back is a button of its controller, which SDL would take for Select; it opens the menu like any other Back. */
     @Override
@@ -156,10 +157,18 @@ public class GameActivity extends SDLActivity {
     private volatile boolean inMenu, away;
     /** The game stands still: its menu is open, or the app is not in front. */
     boolean standing() { return inMenu || away; }
-    @Override protected void onPause() { away = true; slow.still(true); below.front(false); if (pad != null) pad.letGo(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); away = false; below.front(true); if (!inMenu) slow.goesOn(); }
+    @Override protected void onPause() { away = true; slow.still(true); below.front(false); if (pad != null) pad.letGo(); gyroLook(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); away = false; below.front(true); gyroLook(); if (!inMenu) slow.goesOn(); }
     ViewGroup over() { return mLayout; }
     void openMenu() { onNativeKeyDown(android.view.KeyEvent.KEYCODE_BACK); onNativeKeyUp(android.view.KeyEvent.KEYCODE_BACK); }
+
+    // ---- aiming by moving the device
+    final Gyro gyro = new Gyro(this);
+    /** How far the device was turned since the last word, in radians: to the left, and up. The game's side takes it only while there is a crosshair. */
+    static native void turned(float left, float up);
+    private float far(String way) { return Float.parseFloat(settings.get("gyro-" + way)) * (settings.get("gyro-" + way + "-way").equals("reversed") ? -1 : 1); }
+    /** As the settings say, and only while the game goes on; from any thread. Not in a script's test: its presses are to do the same every time. */
+    void gyroLook() { runOnUiThread(() -> { if (settings != null) gyro.run(settings.yes("gyro") && !inMenu && !away && (test.isEmpty() || Gyro.TELL()), far("side"), far("up")); }); }
 
     // ---- the controller on the touch screen
     private TouchPad pad;
@@ -287,6 +296,7 @@ public class GameActivity extends SDLActivity {
         inMenu = true;
         slow.still(true);
         touchLook();
+        gyroLook();
         if (spots.wants()) {
             if (dark && !menus) spots.answer(false); else show(() -> spots.question(dark, dimAfter, offAfter));
         } else for (boolean moved = false; ; moved = true) {
@@ -298,6 +308,7 @@ public class GameActivity extends SDLActivity {
         }
         inMenu = false;
         touchLook();
+        gyroLook();
         if (!away) slow.goesOn();
         return m[0] != null && m[0].quit;
     }
@@ -343,8 +354,8 @@ public class GameActivity extends SDLActivity {
     private void tick() {
         String[] s = stats().split("\\|");
         android.os.BatteryManager b = getSystemService(android.os.BatteryManager.class);
-        if (s.length > 1) small.setText("game " + Math.round(Float.parseFloat(s[0])) + "   pictures " + s[1]
-            + (b == null ? "" : "   battery " + b.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) + "%"));
+        if (s.length > 1) small.setText(s[1] + " FPS   Game " + Math.round(Float.parseFloat(s[0]))
+            + (b == null ? "" : "   Battery " + b.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) + "%"));
         int k = ticks++ / 60 % 5;                               // a few pixels elsewhere each minute, for the OLED
         small.setTranslationX(k * 3 - 6); small.setTranslationY(k % 3 * 2);
         later.postDelayed(tick, 1000);

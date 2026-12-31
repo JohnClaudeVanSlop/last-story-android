@@ -1,6 +1,6 @@
 # The Last Story on Android
 
-Play **The Last Story** (Wii, European version) on an Android handheld or phone, in 1080p, with up to 60 pictures a second.
+Play **The Last Story** (Wii, European version) on an Android handheld or phone, in 1080p, at up to 60 FPS.
 
 ![Aiming the crossbow in the first boss fight, with the touch controls](pictures/touch-aiming.jpg)
 
@@ -49,7 +49,11 @@ The game then starts by itself. All of this happens on your device, and nothing 
 
 ## What it can do
 
-- 1080p, and extra pictures in between for smoother movement, up to 60 a second
+- 1080p
+- 60 FPS in two ways, under *Graphics*, *Frame Rate*:
+  - **Interpolated** (the setting at first): the game runs at its own 30, and frames are added in between.
+  - **Native** (new, still being tested): the game itself runs at 60 and responds sooner. It needs a fast device; the Retroid Pocket 6 can do it. *Adaptive* goes back to interpolated where a place is too heavy. Cutscenes stay at 30.
+- aim by moving the device, together with the stick (*Gyro Aiming* in the menu)
 - quick saves, next to the game's own saves
 - touch controls, or any controller you connect
 - a menu in the game's style, opened with *Back* or the wheel at the top
@@ -58,6 +62,7 @@ The game then starts by itself. All of this happens on your device, and nothing 
 ## What doesn't work yet
 
 - Nobody has played this version from start to finish. The beginning is tested best; later parts were only visited in short tests.
+- With *60 FPS Native* something may still move too fast, too slowly or too far. If you see that, tell us, and set *Frame Rate* to *60 FPS Interpolated*.
 - Short stutters can happen when an effect appears for the first time.
 - On fast devices the building takes about a quarter of an hour. On slower ones it can take much longer, and with little memory it may fail.
 
@@ -69,6 +74,7 @@ Open an *Issue* here and tell us:
 
 - your device and its Android version
 - where in the game it happened, and what you saw
+- what *Frame Rate* was set to
 - a screenshot, if you can
 
 Please don't post game files.
