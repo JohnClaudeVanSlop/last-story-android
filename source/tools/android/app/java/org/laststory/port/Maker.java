@@ -33,6 +33,8 @@ final class Maker {
 
     /** Is this the app that builds the game part itself? */
     static boolean kit(Context c) { try (InputStream i = c.getAssets().open("kit-stamp.txt")) { return true; } catch (IOException e) { return false; } }
+    /** The app with the game in it: the tools and the game part that a trial of the other app left in its place. */
+    static void leftovers(Context c) throws IOException { clear(new File(c.getFilesDir(), "kit")); clear(new File(c.getFilesDir(), "made")); }
     static File result(Context c) { return new File(c.getFilesDir(), "made/libgame.so"); }
 
     /** The tools, once for each version of the app. */

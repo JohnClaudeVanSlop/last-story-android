@@ -1708,3 +1708,16 @@
 8013D0AC	x:0.5	C: movement (1): a blow's push upwards becomes the lasting speed, a way of a step (enemy 63: thrown 40 high in place of 7)
 80140800	x:0.5	C: movement (2): the same
 801BD780	half	C: a held figure is lifted: 0.08 x the animation's speed a step, up to 12
+801B46A4	share	C: read (shares.py): a thrown figure sinks to its lying height, 0.25 of the way a step
+801D1A84	share	C: read (shares.py): a place drawn after its goal, 0.35 a step
+801E85C0	share	C: read (shares.py): two places drawn after their goals, 0.3 a step
+802646D0	share	C: read (shares.py): a figure turns to its goal, 0.1 a step
+80264AFC	share	C: read (shares.py): the same, 0.3 a step
+803319B8	share	C: read (shares.py): the light drawn to its goal, 0.1 a step
+80379084	share	C: read (shares.py): the camera drawn back by a wall, 0.25 a step from its last place
+803E1178	share	C: read (shares.py): a number on the screen running to its goal, 0.15 a step, for 20 steps
+8041D6A0	share	C: read (shares.py): a value drawn to the average of the last ones, 0.1 a step
+804579A0	share	C: read (shares.py): a place drawn to its goal, 0.15 a step
+8045DFB0	share	C: read (shares.py): a place drawn after a figure, 0.05 a step
+80526E70	share	C: read (shares.py): a place drawn to its goal, 0.2 a step
+803D7B18	half	C: read (own.tsv): a mark over a figure goes over to its new place, the old one's part less by 0.2 a step

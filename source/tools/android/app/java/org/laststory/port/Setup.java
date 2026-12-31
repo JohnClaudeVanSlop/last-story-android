@@ -136,6 +136,7 @@ final class Setup {
                     try (InputStream in = c.getAssets().open(f.getName()); FileOutputStream out = new FileOutputStream(part)) { in.transferTo(out); }
                     if (!part.renameTo(f)) throw new IOException(name + " not renamed");
                 }
+                if (!Maker.kit(c)) Maker.leftovers(c);
                 write(stamp, now + "\n");
             }
             Os.setenv("WIIKIT_SHADERPACK", new File(dir, "shaders.spv").getPath(), true);
