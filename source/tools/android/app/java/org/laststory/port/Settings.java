@@ -51,6 +51,7 @@ final class Settings {
         new One("bottom-screen", "on a device with two screens: the party and the map on the lower one, and no longer on the top one (no, yes)", "no", "yes"),
         new One("touch-controller", "a controller on the touch screen: always, auto (until a button of another controller is pressed), off", ownButtons() ? new String[] {"off", "auto", "always"} : new String[] {"auto", "always", "off"}),
         new One("touch-sticks", "its two sticks: slide (they appear under a sliding finger) or always (to be seen all the time)", "slide", "always"),
+        new One("touch-dpad", "the whole D-pad, all four directions, all the time (no: only up, and left and right while aiming; yes)", "no", "yes"),
         new One("touch-size", "how large its icons are, all together", "1", "0.85", "1.15"),
         new One("touch-strength", "how clearly it is seen", "1", "0.6", "1.4"),
         new One("touch-vibration", "a light vibration when one of its buttons is pressed: yes or no (Android's own setting for touch vibration must be on too)", ownButtons() ? "no" : "yes", ownButtons() ? "yes" : "no"),

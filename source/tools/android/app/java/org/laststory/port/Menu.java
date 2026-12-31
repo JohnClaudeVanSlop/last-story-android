@@ -180,6 +180,7 @@ final class Menu extends Panel {
         page("Touch Controls", "The icons show what a button does. ZL aims: hold it, aim with the left stick, and slide down to A to shoot.\n\nThe wheel at the top opens this menu. The eye beside it hides all the icons, and shows them again.", () -> controls(TOUCH));
         choice("Show", "touch-controller", "Auto: shown until you press a button on a controller; the eye brings them back. Always: also while you play with a controller. Off: nothing is shown, not even the eye.", "off", "Off", "auto", "Auto", "always", "Always");
         choice("Sticks", "touch-sticks", "Floating: a stick appears where your finger slides, on the left half for walking, on the right half for the camera. Fixed: both stay on the screen, in their places.", "slide", "Floating", "always", "Fixed");
+        choice("Full D-Pad", "touch-dpad", "On: all four directions stay on the screen. Off: only Up, and Left and Right while you aim.", "no", "Off", "yes", "On");
         choice("Button Size", "touch-size", "The size of all buttons together. One by one: Edit Layout.", "0.85", "Small", "1", "Medium", "1.15", "Large");
         choice("Vibration", "touch-vibration", "A light tick when you press a button on the screen. Android's own setting for vibration on touch must be on too.", "no", "Off", "yes", "On");
         choice("Opacity", "touch-strength", "Low: more of the game is seen through the buttons.", "0.6", "Low", "1", "Medium", "1.4", "High");

@@ -199,6 +199,7 @@ public class GameActivity extends SDLActivity {
             if (pad != null && !edit) {
                 pad.look(Float.parseFloat(settings.get("touch-size")), Float.parseFloat(settings.get("touch-strength")));
                 pad.sticks(settings.get("touch-sticks").equals("always"));
+                pad.dpad(settings.yes("touch-dpad"));
                 pad.places(settings.get("touch-places"));
                 pad.buzz(settings.yes("touch-vibration"));
             }

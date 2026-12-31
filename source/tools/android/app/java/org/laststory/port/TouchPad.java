@@ -20,6 +20,7 @@ import android.view.View;
  * The sticks are not to be seen until a finger slides: anywhere on the left half for the left one, on the right half for the right one, but
  * for the buttons. The stick stands where that finger came down, comes along if it goes far, and is gone with it.
  * Of the cross only what the left stick cannot do is there: up, which opens the command mode, and left and right while aiming (the bolts).
+ * With "Full D-Pad" (off at first) the whole cross stands there instead, all four directions, all the time: one icon, DOWN's number; a finger on it slides from arm to arm.
  * With "always" (sticks) they stand in a place of their own instead, to be seen all the time. The player may drag every icon elsewhere (edit).
  * A finger that began on one of a b x y may slide to the others; on any other button it holds that one until it is lifted, wherever it
  * drifts, and from ZL it may slide onto a and y besides: down onto a, it shoots. The wheel and the eye want a press of their own.
@@ -49,6 +50,8 @@ final class TouchPad extends View {
     static final String[] KEYS = {"a", "b", "x", "y", "l", "r", "zl", "zr", "plus", "minus", "eye", "up", "down", "left", "right", "wheel", "left-stick", "right-stick"};
     private final float[] dx = new float[LAST + 2], dy = new float[LAST + 2], big = new float[LAST + 2];          // how far the player moved each, in the units below; how large it is, 1 being as drawn
     private boolean fixed;                              // the sticks stay
+    private boolean full;                               // the whole cross is there; its place and size are kept under "down"
+    private static final float CROSS = 128;             // from its middle to the end of an arm
     /** Where the player has put the icons: "standard", or KEY:right,down,percent for each one changed. */
     private static final float LEAST = 0.6f, MOST = 2;
     static boolean valid(String v) {
@@ -73,6 +76,8 @@ final class TouchPad extends View {
     void buzz(boolean on) { buzz = on; }
     private void tick() { if (buzz) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }
     void sticks(boolean always) { if (fixed != always) { letGo(); fixed = always; } }
+
+    void dpad(boolean whole) { if (full != whole) { letGo(); full = whole; } }
 
     TouchPad(Context c, Told told) { super(c); this.told = told; setFocusable(false); java.util.Arrays.fill(big, 1); }
     void look(float size, float strength) { this.size = size; this.strength = strength; invalidate(); }
@@ -128,13 +133,13 @@ final class TouchPad extends View {
             if (d > most) { atX = q[0] + (atX - q[0]) * most / d; atY = q[1] + (atY - q[1]) * most / d; }
         }
     }
-    private float room(int b) { return (b >= LAST ? STICK : b == R ? 104 : round(b) ? REACH + 6 : 38) * size * unit() * grown(b); }
+    private float room(int b) { return (b >= LAST ? STICK : b == DOWN ? CROSS + 6 : b == R ? 104 : round(b) ? REACH + 6 : 38) * size * unit() * grown(b); }
     private float homeX(int b) {
         switch (b) {
             case LAST: return x(470); case LAST + 1: return x(-600);
             case 0: return x(-255 + APART); case 1: case 2: return x(-255); case 3: return x(-255 - APART);
             case L: case UP: case LEFT: return x(105); case ZR: case RIGHT: return x(265); case ZL: return x(-105); case R: return x(-130);
-            case EYE: return mid(-150); case PLUS: return mid(-50); default: return mid(90);
+            case DOWN: return x(185); case EYE: return mid(-150); case PLUS: return mid(-50); default: return mid(90);
         }
     }
     private float homeY(int b) {
@@ -142,12 +147,12 @@ final class TouchPad extends View {
             case LAST: case LAST + 1: return low(215);
             case 0: case 3: return low(430); case 1: return low(430 - APART); case 2: return low(430 + APART);
             case L: case ZR: return low(440); case R: return low(870); case ZL: return low(692);
-            case UP: case LEFT: case RIGHT: return low(275);
+            case UP: case LEFT: case RIGHT: return low(275); case DOWN: return low(205);
             default: return 84 * size * unit();
         }
     }
-    /** Is it there now? The two arrows only while aiming, in the place of the one for the command mode; down never. */
-    private boolean there(int b) { return b == DOWN || b == MINUS ? false : editing ? b != LEFT : gone ? b == EYE : b == UP ? !on(ZL) : b == LEFT || b == RIGHT ? on(ZL) : true; }
+    /** Is it there now? The two arrows only while aiming, in the place of the one for the command mode; or the whole cross for all of them. */
+    private boolean there(int b) { return b == MINUS || (b == DOWN) != full && (b == UP || b >= DOWN && b <= RIGHT) ? false : editing ? b != LEFT : gone ? b == EYE : b == UP ? !on(ZL) : b == LEFT || b == RIGHT ? on(ZL) : true; }
     private boolean gone, still;                        // all but the eye is hidden; still: until every finger has let go, nothing is pressed
     boolean gone() { return gone; }
     void hide(boolean now) { if (gone != now) { letGo(); gone = now; still = true; edges(); invalidate(); told.hidden(now); } }
@@ -252,6 +257,29 @@ final class TouchPad extends View {
         paint.setStyle(Paint.Style.FILL); c.drawRect(-a, -r, a, -a * 0.6f, paint);
         c.restore();
     }
+    /** The whole cross, with an arrow on each arm; the one that is pressed is light. */
+    private void whole(Canvas c, float x, float y, float s) {
+        float r = CROSS * s, a = r * 0.34f, k = r * 0.12f;
+        Path p = new Path();
+        for (int i = 0; i < 4; ++i) {                                         // one arm after the other, with round corners, by quarter turns
+            float ux = i == 0 ? 0 : i == 1 ? 1 : i == 2 ? 0 : -1, uy = i == 0 ? -1 : i == 1 ? 0 : i == 2 ? 1 : 0, vx = -uy, vy = ux;      // outwards, and to the arm's right
+            float[][] q = {{a, -a}, {r - k, -a}, {r, -a}, {r, -a + k}, {r, a - k}, {r, a}, {r - k, a}, {a, a}};
+            for (int n = 0; n < q.length; ++n) {
+                float px = x + ux * q[n][0] + vx * q[n][1], py = y + uy * q[n][0] + vy * q[n][1];
+                if (n == 2 || n == 5) { float[] z = q[n + 1]; p.quadTo(px, py, x + ux * z[0] + vx * z[1], y + uy * z[0] + vy * z[1]); ++n; }
+                else if (i == 0 && n == 0) p.moveTo(px, py); else p.lineTo(px, py);
+            }
+        }
+        p.close();
+        body(c, p, false);
+        for (int b = UP; b <= RIGHT; ++b) {
+            c.save(); c.translate(x, y); c.rotate(b == UP ? 0 : b == RIGHT ? 90 : b == DOWN ? 180 : 270);
+            if (on(b)) { paint.setStyle(Paint.Style.FILL); paint.setColor(light(0xA0)); c.drawRect(-a + 3 * s, -r + 3 * s, a - 3 * s, -a, paint); }
+            Path t = new Path(); t.moveTo(0, -r * 0.84f); t.lineTo(r * 0.17f, -r * 0.56f); t.lineTo(-r * 0.17f, -r * 0.56f); t.close();
+            paint.setStyle(Paint.Style.FILL); paint.setColor(on(b) ? shade(0xF0) : light(0xE6)); c.drawPath(t, paint);
+            c.restore();
+        }
+    }
     /** What the game shows now (GameActivity.prompts). */
     void hint(int now) {
         boolean s = (now & 256) != 0; int a = now & 31;
@@ -266,6 +294,7 @@ final class TouchPad extends View {
             if (b >= PLUS && b <= EYE || !there(b)) continue;
             grow = grown(b); s = s();
             x = cx(b); y = cy(b);
+            if (b == DOWN) { whole(c, x, y, s); continue; }
             boolean round = round(b), down = on(b);
             float beat = b == ZL && seek && !down ? (float) (0.5 + 0.5 * Math.sin(android.os.SystemClock.uptimeMillis() / 1000.0 * 2 * Math.PI / 0.9)) : -1;
             if (beat >= 0) {                                              // the hint: gold light that comes and goes
@@ -346,7 +375,7 @@ final class TouchPad extends View {
         float u = unit();
         if (chosen >= 0) {
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(5 * u); paint.setColor(0xFF000000 | GOLD);
-            c.drawCircle(cx(chosen), cy(chosen), (chosen >= LAST ? STICK + 8 : chosen == R ? 114 : round(chosen) ? REACH + 14 : 46) * s() * grown(chosen), paint);
+            c.drawCircle(cx(chosen), cy(chosen), (chosen >= LAST ? STICK + 8 : chosen == DOWN ? CROSS + 14 : chosen == R ? 114 : round(chosen) ? REACH + 14 : 46) * s() * grown(chosen), paint);
         }
         for (int i = 0; i < 2; ++i) {
             paint.setStyle(Paint.Style.FILL); paint.setColor(0xE0181208); Path p = pill(wordX(i), wordY(), 150 * u, 52 * u, 26 * u); c.drawPath(p, paint);
@@ -407,7 +436,13 @@ final class TouchPad extends View {
         Integer b = began.get(id);
         if (b == null || b <= 3) return under(x, y) & FACE;
         if (b == ZL) return 1 << ZL | under(x, y) & (1 | 1 << 3);        // a, to shoot, and y, for a weak point
-        return 1 << b;
+        return b == DOWN ? arm(x, y) : 1 << b;
+    }
+    /** The arm of the whole cross on this side of its middle: one at a time, as the game's menus want it; in the very middle none. */
+    private int arm(float x, float y) {
+        float ax = x - cx(DOWN), ay = y - cy(DOWN);
+        if (far(ax, ay) < CROSS * 0.2f * size * unit() * grown(DOWN)) return 0;
+        return 1 << (Math.abs(ax) > Math.abs(ay) ? ax < 0 ? LEFT : RIGHT : ay < 0 ? UP : DOWN);
     }
     /** What a finger at this place holds: some of the buttons' bits. */
     private int under(float x, float y) {
@@ -417,7 +452,7 @@ final class TouchPad extends View {
             if (!there(b)) continue;
             s = size * unit() * grown(b);
             boolean round = round(b);
-            float wide = round ? REACH : b == R ? 100 : 38, high = round ? REACH : b == R ? 50 : 38;
+            float wide = b == DOWN ? CROSS * 0.83f : round ? REACH : b == R ? 100 : 38, high = round ? REACH : b == R ? 50 : 38;
             float d = round ? far(x - cx(b), y - cy(b)) / (wide * s) : Math.max(Math.abs(x - cx(b)) / (wide * s), Math.abs(y - cy(b)) / (high * s));
             if (d < near) { near = d; best = b; }
         }
@@ -472,7 +507,7 @@ final class TouchPad extends View {
             if (id == owner[0] || id == owner[1]) stick(id == owner[0] ? 0 : 1, e.getX(i), e.getY(i));
             else if (what != MotionEvent.ACTION_POINTER_UP || i != one) now |= holds(id, e.getX(i), e.getY(i));
         }
-        tell(now & ~((now & 1 << ZL) != 0 ? 1 << UP : 1 << LEFT | 1 << RIGHT));                // the bolts while aiming, else the command mode
+        tell(full ? now : now & ~((now & 1 << ZL) != 0 ? 1 << UP : 1 << LEFT | 1 << RIGHT));                // the bolts while aiming, else the command mode
         return true;
     }
 }
