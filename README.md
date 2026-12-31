@@ -8,7 +8,7 @@ It is not an emulator. The app takes your own copy of the disc and builds a prog
 
 > **You need your own disc.** The app contains none of the game's code, pictures, music or text. Please don't ask for the game here, and don't share it here.
 
-This is an early test version. Expect faults, and tell us about them.
+This is a public beta. Nobody has finished the game with it yet. If something is wrong, please open an *Issue*.
 
 ## Touch controls made for this game
 
@@ -43,7 +43,7 @@ The US and Japanese versions don't work.
 2. **Put the `.rvz` file on your device**, for example in the Downloads folder.
 3. **Download the app** from the *Releases* page here, and open it to install it. Android asks whether you trust the source.
 4. **Open the app** and tap *Choose the disc copy*. Pick your file.
-5. **Wait.** The app takes the game out of your copy and builds its program. That took 14 minutes on a Retroid Pocket Duo (Qualcomm Q-7790). It happens once, and again after some updates of the app, but then without the disc copy. Keep the device on the charger and the page open. The device gets warm. If it is interrupted, it goes on where it stopped.
+5. **Wait.** The app takes the game out of your copy and builds its program. Building took 6 minutes on a Retroid Pocket 6 and 14 on a Retroid Pocket Duo. It happens once, and again after some updates of the app, but then without the disc copy. Keep the device on the charger and the page open. The device gets warm. If it is interrupted, it goes on where it stopped.
 
 The game then starts by itself. All of this happens on your device, and nothing is sent anywhere.
 
@@ -64,7 +64,7 @@ The game then starts by itself. All of this happens on your device, and nothing 
 - Nobody has played this version from start to finish. The beginning is tested best; later parts were only visited in short tests.
 - With *60 FPS Native* something may still move too fast, too slowly or too far. If you see that, tell us, and set *Frame Rate* to *60 FPS Interpolated*.
 - Short stutters can happen when an effect appears for the first time.
-- On fast devices the building takes about a quarter of an hour. On slower ones it can take much longer, and with little memory it may fail.
+- Building the game takes a while: 6 minutes on a Retroid Pocket 6, 14 on a Retroid Pocket Duo. Slower devices can take much longer, and with little memory it may fail.
 
 Make a normal save in the game now and then, not only quick saves.
 
