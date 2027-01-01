@@ -63,6 +63,7 @@ final class Settings {
         new One("gyro-up-way", "up and down: normal or reversed", "normal", "reversed"),
         new One("true-60", "still being tested: the game itself runs 60 steps a second in play (no, yes, room: only where the device keeps up)", "no", "yes", "room"),
         new One("slowdown-recorder", "records slow places by itself while you play, for Claude to look at later (yes, no)", "yes", "no"),
+        new One("gentle-build", "the app that builds the game on the device: fewer pieces at a time, for less heat; it takes longer (no, yes)", "no", "yes"),
         new One("language", "en, fr, es, de, it (after a restart)", "en", "fr", "es", "de", "it"),
         new One("sound", "sound (yes, no; after a restart)", "yes", "no"),
     };

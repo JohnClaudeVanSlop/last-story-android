@@ -21,6 +21,12 @@ final class Maker {
     private final String programs;
     private final Set<Process> running = ConcurrentHashMap.newKeySet();
     int jobs;
+    /** The player's choice, also while it builds: fewer pieces at a time, so that a phone without a fan stays cooler. It counts from the next piece on. */
+    static volatile boolean gentle;
+    private int atWork;
+    private int most() { return gentle ? Math.min(jobs, 3) : jobs; }
+    private synchronized void begin() throws InterruptedException { while (atWork >= most()) wait(500); ++atWork; }
+    private synchronized void end() { --atWork; notifyAll(); }
 
     Maker(Context c, Said said) {
         this.c = c; this.said = said;
@@ -97,7 +103,7 @@ final class Maker {
         unpack(); tmp.mkdirs(); made.mkdirs();
         if (copy != null) run("libkit_python.so", Arrays.asList("phone", "check", image));
         double tools = seconds(t);
-        final int at = Math.max(1, Math.min(4, jobs)); final long[] have = new long[at], of = new long[at];
+        final int at = Math.max(1, Math.min(gentle ? 2 : 4, jobs)); final long[] have = new long[at], of = new long[at];
         if (copy != null) together(at, k -> () -> {
             run("libkit_python.so", Arrays.asList("phone", "unpack", image, game.getPath(), "" + k, "" + at), l -> {
                 String[] w = l.split(" ");
@@ -157,14 +163,14 @@ final class Maker {
         try {
             for (File f : list) all.add(pool.submit(() -> {
                 File o = new File(obj, f.getName().replace(".cpp", ".o"));
-                if (!o.exists()) {
+                if (!o.exists()) { begin(); try {
                     long one = System.nanoTime();
                     File part = new File(obj, o.getName() + ".part");
                     List<String> a = new ArrayList<>(flags); Collections.addAll(a, "-c", f.getPath(), "-o", part.getPath());
                     run("libkit_clang.so", a);
                     if (!part.renameTo(o)) throw new IOException("cannot keep " + o);
                     sum.addAndGet(System.nanoTime() - one);
-                }
+                } finally { end(); } }
                 said.line("making: " + done.incrementAndGet() + " of " + list.length + " after " + Math.round(seconds(t)) + " s");
                 return null;
             }));
@@ -182,7 +188,7 @@ final class Maker {
         run("libkit_lld.so", Arrays.asList("-flavor", "gnu", "@" + args));
         if (!new File(made, "libgame.part").renameTo(result(c))) throw new IOException("cannot keep the game part");
         clear(obj);
-        said.line(String.format(Locale.ROOT, "made: %.0f s with %d at a time (tools %.0f s, linking %.0f s), all pieces added up %.0f s, %d MB", seconds(t), jobs, tools, seconds(t) - compiled, sum.get() / 1e9, result(c).length() >> 20));
+        said.line(String.format(Locale.ROOT, "made: %.0f s with %d at a time" + (gentle ? ", gently" : "") + " (tools %.0f s, linking %.0f s), all pieces added up %.0f s, %d MB", seconds(t), jobs, tools, seconds(t) - compiled, sum.get() / 1e9, result(c).length() >> 20));
     }
     private static double seconds(long from) { return (System.nanoTime() - from) / 1e9; }
 }

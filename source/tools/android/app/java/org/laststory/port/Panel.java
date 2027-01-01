@@ -253,7 +253,11 @@ class Panel extends Dialog {
         switch (way) { case 1: mark(at - 1); break; case 2: mark(at + 1); break; case 3: turn(-1); break; case 4: turn(1); break; default: return; }
         later.postDelayed(repeat, 160);
     }
+    /** Of a stick, a cross or a trigger. A pen or a mouse over the screen sends such events too, with its place on the screen as X and Y: on a phone
+     *  with a built-in pen that was a stick held for ever, and the settings went round by themselves (1 Jan 2027). */
+    static boolean ofStick(MotionEvent e) { return e.isFromSource(android.view.InputDevice.SOURCE_CLASS_JOYSTICK); }
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (!ofStick(e)) return super.dispatchGenericMotionEvent(e);
         if (game instanceof GameActivity) ((GameActivity) game).axes(e);
         float x = e.getAxisValue(MotionEvent.AXIS_HAT_X), y = e.getAxisValue(MotionEvent.AXIS_HAT_Y);
         if (x == 0 && y == 0) { x = e.getAxisValue(MotionEvent.AXIS_X); y = e.getAxisValue(MotionEvent.AXIS_Y); }

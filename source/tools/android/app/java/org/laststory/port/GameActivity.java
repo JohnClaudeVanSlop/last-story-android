@@ -67,6 +67,7 @@ public class GameActivity extends SDLActivity {
     public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) {
         axes(e);
         if (pad != null && pad.editing()) return true;
+        if (!Panel.ofStick(e)) return super.dispatchGenericMotionEvent(e);         // a pen or a mouse: no other controller, or the icons went and the game said its Remote was gone
         waiting.removeIf(a -> Math.abs(e.getAxisValue(a)) < 0.3f);
         for (int a : new int[] {0, 1, 11, 14, 15, 16}) if (Math.abs(e.getAxisValue(a)) > 0.3f) { below.used(); if (Math.abs(e.getAxisValue(a)) > 0.5f) controllerUsed(); break; }       // the sticks (X, Y, Z, RZ) and the cross
         return super.dispatchGenericMotionEvent(waiting.isEmpty() || !stick(e) ? e : without(e, waiting));
@@ -206,7 +207,8 @@ public class GameActivity extends SDLActivity {
             if (pad != null) pad.setVisibility(edit || on && !inMenu ? android.view.View.VISIBLE : android.view.View.GONE);
             if (pad != null && !how.equals(padHow)) pad.hide(false);       // chosen anew: seen again
             padHow = how;
-            boolean there = on && !pad.gone();                             // the game's own hints are back while the icons are hidden
+            // The game's own hints are back while the icons are hidden; but with no other controller this one stays connected, or the game stops with its message that the Remote is gone.
+            boolean there = on && (!pad.gone() || !controller());
             if (there != padOn) { padOn = there; if (pad != null) pad.letGo(); touch(there, 0, 0, 0, 0, 0); Log.i("laststory", "touch controller: " + (there ? "there" : on ? "hidden" : "off")); }
             later.removeCallbacks(hints);
             if (on && !inMenu) later.post(hints);

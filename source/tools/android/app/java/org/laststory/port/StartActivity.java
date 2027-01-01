@@ -17,7 +17,7 @@ import java.io.File;
  * status.txt in the app's folder says the same for the copying script.
  */
 public class StartActivity extends Activity {
-    private GameText text, again, licences;
+    private GameText text, again, speed, licences;
     private boolean dark;       // started by the script: lowest brightness, and nothing but black here
     private boolean checkOnly;  // only looks for the files (status.txt), does not start the game
 
@@ -53,6 +53,14 @@ public class StartActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         p.topMargin = pad;
         box.addView(again, p);
+        speed = new GameText(this, 17, Look.TEXT, GameFont.CAPS);           // how the game is built: the player's choice, also while it builds
+        speed.setPadding(pad, pad / 3, pad, pad / 3);
+        speed.setFocusable(true);
+        speed.setVisibility(View.GONE);
+        speed.setOnClickListener(v -> { Maker.gentle = !Maker.gentle; new Settings(new File(Setup.home(this), "settings.txt")).set("gentle-build", Maker.gentle ? "yes" : "no"); speed(); });
+        LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        q.topMargin = pad / 2;
+        box.addView(speed, q);
         final ScrollView all = new ScrollView(this);
         all.setDefaultFocusHighlightEnabled(false);                 // (without a button the page itself is chosen: not to be shown in grey)
         licences = new GameText(this, 14, Look.TEXT, GameFont.PLAINLY);
@@ -92,20 +100,23 @@ public class StartActivity extends Activity {
     private static boolean making;                         // it goes on while the page is made anew
     private static String far = "";
     private static final String COPY = "disc-copy.txt";    // which file was chosen, to go on with after a break
+    private void speed() { speed.setText(Maker.gentle ? "Build speed: gentle (cooler, takes longer)" : "Build speed: fast (gets warm)"); speed.setVisibility(View.VISIBLE); }
     private void offer(String before, boolean files) {
+        if (!making) Maker.gentle = new Settings(new File(Setup.home(this), "settings.txt")).yes("gentle-build");
         long free = new android.os.StatFs(Setup.home(this).getPath()).getAvailableBytes();
         boolean had = new File(Setup.home(this), COPY).exists();
         runOnUiThread(() -> {
-            text.setText(files ? before + "The game's files are all here. Its program has to be built, once for this version of the app; the disc copy is not needed for it.\n\nThis takes about a quarter of an hour on a fast device. Best on the charger, with this page open. If it is broken off, it goes on where it was."
+            text.setText(files ? before + "The game's files are all here. Its program has to be built, once for this version of the app; the disc copy is not needed for it.\n\nThis takes about a quarter of an hour on a fast device. Best on the charger, with this page open. If it is broken off, it goes on where it was.\n\nThe device gets warm while it builds; if it gets too hot, press Build speed for a gentler build, now or while it builds."
                 : before + "This app holds none of the game's code, pictures, music or text. It needs a copy of your own disc: the European version (SLSP01), as .rvz file on this device. "
                 + "It takes the game out of it and builds its own program from it, here on the device. Nothing is sent anywhere.\n\n"
                 + "So far the app was only tested on the Retroid Pocket Duo and the Retroid Pocket 6. Other devices may work or not.\n\n"
                 + "This happens once and takes a while, about a quarter of an hour on a fast device. It needs 7 GB of free space (free now: " + free / 1000000000 + " GB). Best on the charger, with this page open. "
-                + "If it is broken off, it goes on where it was.");
+                + "If it is broken off, it goes on where it was.\n\nThe device gets warm while it builds; if it gets too hot, press Build speed for a gentler build, now or while it builds.");
             again.setText(files || had ? "Go on" : "Choose the disc copy");
             again.setOnClickListener(v -> { if (files || had) goOn(); else choose(); });
             again.setVisibility(View.VISIBLE);
             licences.setVisibility(View.VISIBLE);
+            speed();
             again.requestFocus();
         });
     }
@@ -124,6 +135,7 @@ public class StartActivity extends Activity {
     private void goOn() {
         again.setVisibility(View.INVISIBLE);
         licences.setVisibility(View.GONE);
+        speed();
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (making) { text.setText(far); return; }
         making = true;
@@ -147,7 +159,7 @@ public class StartActivity extends Activity {
             if (wrong == null) s.runOnUiThread(s::fresh); else s.offer("It stopped: " + wrong + "\n\n", whole(app));
         }, "make").start();
     }
-    private void fresh() { again.setText("Check again"); again.setOnClickListener(v -> look()); look(); }
+    private void fresh() { speed.setVisibility(View.GONE); again.setText("Check again"); again.setOnClickListener(v -> look()); look(); }
     /** What Maker says, for the player. */
     static String inWords(String line) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)(?: MB)? of (\\d+)").matcher(line);
