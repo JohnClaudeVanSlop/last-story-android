@@ -14,6 +14,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+# On Android this Python writes into the system's log, as it is no program of its own: the app never heard how far we are or what is wrong (to 0.5.0)
+if os.environ.get("KIT"):
+    sys.stdout = open(1, "w", buffering=1, encoding="utf-8", errors="replace", closefd=False)
+    sys.stderr = open(2, "w", buffering=1, encoding="utf-8", errors="replace", closefd=False)
+
+
 def say(s):
     print(s, flush=True)
 
@@ -69,13 +75,33 @@ def program(p):
     return b, data
 
 
-def put(path, blocks, size):
+def put(path, blocks, size, each=None):
+    if size <= 1 << 20:
+        # a small one: at once under its name, as renaming is what an SD card takes longest for; what an earlier try left is looked into, not only measured
+        x = b"".join(blocks)
+        if len(x) != size:
+            raise SystemExit(f"wrong: the copy ends too early at {os.path.basename(path)}")
+        same = False
+        if os.path.exists(path) and os.path.getsize(path) == size:
+            with open(path, "rb") as f:
+                same = f.read() == x
+        if not same:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(x)
+        if each:
+            each(size)
+        return
     if os.path.exists(path) and os.path.getsize(path) == size:
+        if each:
+            each(size)
         return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".part", "wb") as f:
         for x in blocks:
             f.write(x)
+            if each:
+                each(len(x))
         if f.tell() != size:
             raise SystemExit(f"wrong: the copy ends too early at {os.path.basename(path)}")
     os.replace(path + ".part", path)
@@ -103,22 +129,30 @@ def unpack(image, out, part, of):
             f.write("".join(f"{size}\t{name}/files/{rel}\n" for rel, _, size in sorted(p.files())))
         os.replace(todo + ".part", todo)
     files = sorted(p.files(), key=lambda f: f[1])             # as they lie on the disc: each piece is unpacked once
-    total = sum(f[2] for f in files)
-    lo, hi, at, done, told = total * part // of, total * (part + 1) // of, 0, 0, 0
-    for rel, off, size in files:
-        mine = lo <= at < hi or (at == total and part == of - 1)
-        at += size
-        if not mine:
-            continue
+    EACH = 400000                                             # each of the 12,900 files counts for some bytes more: a card takes long for the tiny ones
+    total = sum(f[2] + EACH for f in files)
+    lo, hi, at, mine = total * part // of, total * (part + 1) // of, 0, []
+    for f in files:
+        if lo <= at < hi or (at == total and part == of - 1):
+            mine.append(f)
+        at += f[2] + EACH
+    # how far it is, also within a film of hundreds of MB
+    goal, done, told = sum(f[2] + EACH for f in mine), 0, 0
+
+    def each(n):
+        nonlocal done, told
+        done += n
+        if done - told >= 16 << 20:
+            told = done
+            say(f"unpacked {part} {done} {goal}")
+
+    for rel, off, size in mine:
         if rel.startswith("/") or ".." in rel.split("/"):
             raise SystemExit("wrong: a file name that leads out of the folder")
         step = 1 << 20
-        put(os.path.join(out, "files", *rel.split("/")), (p.read(off + k, min(step, size - k)) for k in range(0, size, step)), size)
-        done += size
-        if done - told >= 16 << 20:
-            told = done
-            say(f"unpacked {part} {done} {hi - lo}")
-    say(f"unpacked {part} {hi - lo} {hi - lo}")
+        put(os.path.join(out, "files", *rel.split("/")), (p.read(off + k, min(step, size - k)) for k in range(0, size, step)), size, each)
+        each(EACH)
+    say(f"unpacked {part} {goal} {goal}")
 
 
 def translate(out, src):

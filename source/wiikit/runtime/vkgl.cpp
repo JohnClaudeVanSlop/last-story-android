@@ -1106,6 +1106,10 @@ static_assert(sizeof(PipeKey) == 12);
 // Neither colour nor alpha written: nothing to blend. The picture is the same without, and the Adreno 740's driver (Pocket 6) stops
 // answering for good at such a draw if it blends by a second colour, discards pixels and writes the depth (seen in another game).
 void nothing_to_blend(PipeKey& k) { if (!k.rgb && !k.a) k.mode = k.sf = k.df = k.op = 0; }
+// A draw that writes the depth and no colours: the Adreno 740's driver (Pocket 6) does not keep it in its place among the others, and what
+// is drawn after it on the same depth misses it in blocks of pixels (figures that fade, drawn twice: the tavern's dialogue, 1 Jan 2027). If it
+// writes the colours that are there already, it is right. Asked for on Qualcomm's chips; WIIKIT_VKDARK=0 never, 1 on every chip (tests).
+bool dark_writes = false;
 struct PipeHash { size_t operator()(const PipeKey& k) const { uint64_t a = 0; uint32_t b; std::memcpy(&a, &k, 8); std::memcpy(&b, (const char*)&k + 8, 4); a = (a ^ (uint64_t)b << 17) * 0x9E3779B97F4A7C15ull; return (size_t)(a ^ a >> 31); } };
 std::mutex pipe_mx;                                      // all of these
 std::condition_variable pipe_cv;
@@ -1199,6 +1203,13 @@ VkPipeline gx_pipe(const PipeKey& k, const std::string& vs, const std::string& f
         ba.srcColorBlendFactor = ba.srcAlphaBlendFactor = (VkBlendFactor)k.sf;
         ba.dstColorBlendFactor = ba.dstAlphaBlendFactor = (VkBlendFactor)k.df;
         ba.colorBlendOp = ba.alphaBlendOp = k.mode == 2 ? VK_BLEND_OP_REVERSE_SUBTRACT : VK_BLEND_OP_ADD;
+    }
+    if (dark_writes && !k.rgb && !k.a) {
+        ba.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+        ba.blendEnable = VK_TRUE;
+        ba.srcColorBlendFactor = ba.srcAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+        ba.dstColorBlendFactor = ba.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+        ba.colorBlendOp = ba.alphaBlendOp = VK_BLEND_OP_ADD;
     }
     static const VkPrimitiveTopology topo[3] = {VK_PRIMITIVE_TOPOLOGY_POINT_LIST, VK_PRIMITIVE_TOPOLOGY_LINE_LIST, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST};
     return pipe_make(v.m, f.m, draw_pl, vi, topo[k.cls], ba, k.mode == 3 ? k.op : -1, !(k.small & 2));
@@ -2046,6 +2057,8 @@ void open_device(bool debug) {
     }
     if (best < 0) die("no graphics chip with Vulkan 1.3");
     limits = mine.properties.limits;
+    dark_writes = mine.properties.vendorID == 0x5143;      // Qualcomm
+    if (const char* e = std::getenv("WIIKIT_VKDARK")) { dark_writes = e[0] == '1'; say("WIIKIT_VKDARK %d, a test", dark_writes); }
     unified = mine.properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
     tick_ns = limits.timestampPeriod;
     uni_align = std::max<size_t>(16, limits.minUniformBufferOffsetAlignment);

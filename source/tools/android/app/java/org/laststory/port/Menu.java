@@ -20,13 +20,24 @@ final class Menu extends Panel {
     }
 
     // ---- the first page: names and order as in other games; everything else is one page further
-    private static final int QUICK = 1, CONTROLS = 2, GRAPHICS = 3, TESTING = 4;      // its rows
+    private static final int QUICK = 1, CONTROLS = 2, GRAPHICS = 3, LANGUAGE = 4;      // its rows
+    private int testing = 5;                    // one further with the row for the SD card
+    private static final String[] LANGUAGES = {"English", "Fran\u00e7ais", "Deutsch", "Espa\u00f1ol", "Italiano"};      // as Words.CODES
     private void main(int mark) {
-        page("Paused", "While you play\n" + key("quicksave") + ": quick save\n" + key("quickload") + ": quick load\n" + key("critical") + ": critical moment\n\nVersion " + play.version(), this::dismiss);
+        page("Paused", Words.of("While you play\n%1: quick save\n%2: quick load\n%3: critical moment\n\nVersion %4", key("quicksave"), key("quickload"), key("critical"), play.version()), this::dismiss);
         row("Resume", null, "Back to the game. Also: B, or Back.", by -> dismiss());
-        row("Quick Saves", null, "Save this moment, or go back to one of the last five. Quick save: " + key("quicksave") + ". Quick load: " + key("quickload") + ".", by -> quick(0));
+        row("Quick Saves", null, Words.of("Save this moment, or go back to one of the last five. Quick save: %1. Quick load: %2.", key("quicksave"), key("quickload")), by -> quick(0));
         row("Controls", null, "Button layout and mapping, touch controls, gyro aiming.", by -> controls(0));
         row("Graphics", null, "Frame rate, resolution, visual effects, performance overlay.", by -> graphics(0));
+        final int now = java.util.Arrays.asList(Words.CODES).indexOf(set.get("language"));
+        row("Language", LANGUAGES[now], "This menu changes at once, the game when you quit and start it again. Then load a save of the game's own: a quick save keeps the language it was made in.",
+            by -> { change("language", Words.CODES[Math.floorMod(now + by, LANGUAGES.length)]); Words.use(set.get("language")); main(LANGUAGE); });
+        testing = rows.size();
+        if (play.card()) {
+            ++testing;
+            choice("Game Files", "game-files", "Where the game's own files (5 GB) are. They are moved when you quit and start the game again; that can take ten minutes or more. Your saves always stay on the device.",
+                   "device", "Device", "card", "SD Card");
+        }
         row("Test Options", null, "Critical moments, reports, slowdown recorder, test spots.", by -> testing(0));
         row("Quit Game", null, "Closes the game. Unsaved progress is lost.", by -> sure());
         mark(mark);
@@ -50,12 +61,12 @@ final class Menu extends Panel {
     private void graphics(int mark) {
         page("Graphics", "", () -> main(GRAPHICS));
         frameRate();
-        choice("Resolution", "resolution", "The resolution while you play. Higher is sharper, but more work for the graphics chip: lower it if the game gets slow.",
-               "1", "480p", "2", "960p", "2.25", "1080p");
-        choice("Dynamic Resolution", "heavy-960", "Only with 1080p and 60 FPS. On: drops to 960p while a fight is too much for the graphics chip, then goes back to 1080p. Off: always 1080p, but some frames may be skipped.",
+        choice("Resolution", "resolution", "The resolution while you play. Higher is sharper, but more work for the graphics chip: lower it if the game gets slow. 1440p is for a fast device.",
+               "1", "480p", "2", "960p", "2.25", "1080p", "3", "1440p");
+        choice("Dynamic Resolution", "heavy-960", "Only with 1080p or 1440p, and 60 FPS. On: drops to 960p while a fight is too much for the graphics chip, then goes back. Off: always the full resolution, but some frames may be skipped.",
                "no", "Off", "yes", "On");
         choice("Cutscene Resolution", "cutscene-resolution", "The resolution in cutscenes.",
-               "0", "Same as Gameplay", "1", "480p", "2", "960p", "2.25", "1080p");
+               "0", "Same as Gameplay", "1", "480p", "2", "960p", "2.25", "1080p", "3", "1440p");
         choice("Frame Pacing", "even-motion", "Only with 60 FPS. Low latency: your presses show as early as possible, but a frame may be skipped now and then. Smooth: every frame is shown, one sixtieth of a second later.",
                "no", "Low Latency", "yes", "Smooth");
         effectsAt = rows.size();
@@ -87,18 +98,18 @@ final class Menu extends Panel {
     // ---- Test Options
     private static final int CRITICAL = 0, SLOW = 2, SPOTS = 3;
     private void testing(int mark) {
-        page("Test Options", "You need none of this to play. It helps Claude to find and fix faults.", () -> main(TESTING));
-        row("Critical Moments", null, "Moments you marked with " + key("critical") + ". They stay until you delete them here.", by -> critical(0));
-        row("Save Report", null, "For a glitch you just saw: keeps the last ten seconds of pictures, the log, the settings and the place. While playing: " + key("report") + ".",
+        page("Test Options", "You need none of this to play. It helps Claude to find and fix faults.", () -> main(testing));
+        row("Critical Moments", null, Words.of("Moments you marked with %1. They stay until you delete them here.", key("critical")), by -> critical(0));
+        row("Save Report", null, Words.of("For a glitch you just saw: keeps the last ten seconds of pictures, the log, the settings and the place. While playing: %1.", key("report")),
             by -> { play.report(); dismiss(); });
         row("Slowdown Recorder", null, "Records slow places by itself while you play: on or off, what it found, and the space used.", by -> slow(0));
         row("Test Spots", null, "Short places to play for Claude, who plays the same presses again later to test new versions. Your own game waits meanwhile.", by -> spots(0));
-        row("Back", null, "", by -> main(TESTING));
+        row("Back", null, "", by -> main(testing));
         mark(mark);
     }
     private void sure() {
-        page("Quit Game?", "Unsaved progress is lost.", () -> main(TESTING + 1));
-        row("Cancel", null, "", by -> main(TESTING + 1));
+        page("Quit Game?", "Unsaved progress is lost.", () -> main(testing + 1));
+        row("Cancel", null, "", by -> main(testing + 1));
         row("Quit", null, "", by -> { quit = true; dismiss(); });
         mark(0);
     }
@@ -121,41 +132,42 @@ final class Menu extends Panel {
 
     // ---- quick saves and critical moments, two separate lists
     private String key(String act) { return Buttons.words(table().get(act), xbox()); }
+    private static String when(java.io.File f) { return Words.time(Saves.title(f)); }
     private Row entry(java.io.File f, String name, String more, Do act) {
         Row r = row(name, null, more, act);
-        r.value.setText(Saves.info(f, "place"));
+        r.value.setText(Words.place(Saves.info(f, "place")));
         picture(r, Saves.picture(f));
         return r;
     }
     private void quick(int mark) {
         page("Quick Saves", "Choose one to go back to it. The game's own saves stay as they are.", () -> main(QUICK));
-        row("New Quick Save", null, "Keeps this moment, as " + key("quicksave") + " does while you play. The oldest of five makes room.", by -> { dismiss(); new Thread(play.saves::quickSave).start(); });
+        row("New Quick Save", null, Words.of("Keeps this moment, as %1 does while you play. The oldest of five makes room.", key("quicksave")), by -> { dismiss(); new Thread(play.saves::quickSave).start(); });
         java.util.List<java.io.File> l = play.saves.quick();
         java.io.File before = play.saves.before();
-        for (int i = 0; i < l.size(); ++i) { final int me = rows.size(); java.io.File f = l.get(i); entry(f, Saves.title(f), i == 0 ? "The newest." : "", by -> load(f, () -> quick(me))); }
-        if (before != null) { final int me = rows.size(); entry(before, "Before the last load\n" + Saves.title(before), "What was there when you last loaded: for a wrong press.", by -> load(before, () -> quick(me))); }
+        for (int i = 0; i < l.size(); ++i) { final int me = rows.size(); java.io.File f = l.get(i); entry(f, when(f), i == 0 ? "The newest." : "", by -> load(f, () -> quick(me))); }
+        if (before != null) { final int me = rows.size(); entry(before, Words.of("Before the last load\n%1", when(before)), "What was there when you last loaded: for a wrong press.", by -> load(before, () -> quick(me))); }
         if (l.isEmpty()) note("None yet.");
         row("Back", null, "", by -> main(QUICK));
         mark(mark);
     }
     private void critical(int mark) {
         java.util.List<java.io.File> l = play.saves.critical();
-        page("Critical Moments", l.size() + " kept. Never replaced or deleted by themselves.", () -> testing(CRITICAL));
+        page("Critical Moments", Words.of("%1 kept. Never replaced or deleted by themselves.", l.size()), () -> testing(CRITICAL));
         for (int i = 0; i < l.size(); ++i) {
             final int me = i; java.io.File f = l.get(i);
-            entry(f, GameActivity.number(f) + ".  " + Saves.title(f), Saves.info(f, "no state").isEmpty() ? "" : "A report only, it cannot be loaded: " + Saves.info(f, "no state") + ".", by -> moment(f, me));
+            entry(f, GameActivity.number(f) + ".  " + when(f), Saves.info(f, "no state").isEmpty() ? "" : Words.of("A report only, it cannot be loaded: %1.", Words.told(Saves.info(f, "no state"))), by -> moment(f, me));
         }
-        if (rows.isEmpty()) note("None yet. While playing: " + key("critical") + ".");
+        if (rows.isEmpty()) note(Words.of("None yet. While playing: %1.", key("critical")));
         row("Back", null, "", by -> testing(CRITICAL));
         mark(mark);
     }
     private void moment(java.io.File f, int row) {
-        page("Critical Moment " + GameActivity.number(f), Saves.title(f) + ", " + Saves.info(f, "place") + ", version " + Saves.info(f, "version") + ". With it are kept: the pictures before it, the log, the settings and a copy of the game's own saves.", () -> critical(row));
+        page(Words.of("Critical Moment %1", GameActivity.number(f)), Words.of("%1, %2, version %3. With it are kept: the pictures before it, the log, the settings and a copy of the game's own saves.", when(f), Words.place(Saves.info(f, "place")), Saves.info(f, "version")), () -> critical(row));
         row("Back", null, "", by -> critical(row));
         if (Saves.state(f).exists()) row("Load", null, "Asks once more.", by -> load(f, () -> moment(f, row)));
         if (Saves.state(f).exists()) row("Make It a Test Spot", null, "A copy goes into the list of test spots. The moment itself stays as it is.", by -> { new Thread(() -> play.spots.fromCritical(f)).start(); critical(row); });
         row("Delete", null, "Asks once more.", by -> {
-            page("Delete moment " + GameActivity.number(f) + "?", "This cannot be undone.", () -> moment(f, row));
+            page(Words.of("Delete moment %1?", GameActivity.number(f)), "This cannot be undone.", () -> moment(f, row));
             row("Cancel", null, "", b -> moment(f, row));
             row("Delete", null, "", b -> { play.sign(play.saves.delete(f) ? "Deleted." : "It could not be deleted."); critical(0); });
             mark(0);
@@ -169,7 +181,7 @@ final class Menu extends Panel {
             mark(0);
             return;
         }
-        page("Load This Save?", Saves.title(f) + ". The game goes back to that moment. What is now is kept as \"Before the last load\".", goBack);
+        page("Load This Save?", Words.of("%1. The game goes back to that moment. What is now is kept as \"Before the last load\".", when(f)), goBack);
         row("Cancel", null, "", by -> goBack.run());
         row("Load", null, "", by -> { dismiss(); new Thread(() -> play.saves.load(f)).start(); });
         mark(0);
@@ -218,9 +230,9 @@ final class Menu extends Panel {
         java.io.File left = play.spots.left();
         page("Test Spots", "Choose one and play it. Your present moment is kept first and comes back by itself; nothing is saved into your own saves.", () -> testing(SPOTS));
         if (left != null) {
-            row("Return to Your Game", null, "From " + Saves.title(left) + ", when the game was closed during a test.", by -> { dismiss(); play.spots.goBackTo(); });
+            row("Return to Your Game", null, Words.of("From %1, when the game was closed during a test.", when(left)), by -> { dismiss(); play.spots.goBackTo(); });
             row("Discard That Moment", null, "Asks once more.", by -> {
-                page("Discard It?", "Your moment from " + Saves.title(left) + " is deleted. This cannot be undone. Your saves stay.", () -> spots(1));
+                page("Discard It?", Words.of("Your moment from %1 is deleted. This cannot be undone. Your saves stay.", when(left)), () -> spots(1));
                 row("Cancel", null, "", b -> spots(1));
                 row("Discard", null, "", b -> { play.spots.forget(); spots(0); });
                 mark(0);
@@ -228,7 +240,7 @@ final class Menu extends Panel {
         } else for (java.io.File f : play.spots.all()) {
             final int me = rows.size(), n = play.spots.times(f);
             Row r = row(Spots.name(f), null, Spots.what(f) + " " + Spots.takes(f), by -> spotOne(f, me));
-            r.value.setText(n == 0 ? "" : n == 1 ? "played once" : "played " + n + " times");
+            r.value.setText(n == 0 ? "" : n == 1 ? Words.of("played once") : Words.of("played %1 times", n));
             picture(r, Saves.picture(f));
         }
         if (rows.isEmpty()) note("None yet. Claude puts them here. You can also make one: Critical Moments, choose one, Make It a Test Spot.");
@@ -236,7 +248,7 @@ final class Menu extends Panel {
         mark(mark);
     }
     private void spotOne(java.io.File f, int row) {
-        page(Spots.name(f), Spots.what(f) + " " + Spots.takes(f) + " It ends by itself, after three minutes at most. To stop sooner: \"Stop test\" on the screen, or this menu.", () -> spots(row));
+        page(Spots.name(f), Words.of("%1 %2 It ends by itself, after three minutes at most. To stop sooner: \"Stop test\" on the screen, or this menu.", Spots.what(f), Spots.takes(f)), () -> spots(row));
         row("Start", null, "Counts down 3, 2, 1.", by -> { dismiss(); new Thread(() -> play.spots.start(f)).start(); });
         row("Back", null, "", by -> spots(row));
         if (Spots.yours(f) || Spots.slowPlace(f)) row("Remove from List", null, "The moment or slow place it came from stays.", by -> { play.spots.takeOff(f); spots(0); });
@@ -250,8 +262,8 @@ final class Menu extends Panel {
         java.util.List<java.io.File> l = play.slow.all();
         for (int i = 0; i < l.size(); ++i) {
             final int me = i + 1; java.io.File f = l.get(i);
-            Row r = row(Saves.title(f), null, how(f), by -> slowOne(f, me));
-            r.value.setText(Saves.info(f, "place") + (Slow.spot(f) ? "  (test spot)" : Slow.kept(f) ? "  (locked)" : ""));
+            Row r = row(when(f), null, how(f), by -> slowOne(f, me));
+            r.value.setText(Words.place(Saves.info(f, "place")) + (Slow.spot(f) ? "  " + Words.of("(test spot)") : Slow.kept(f) ? "  " + Words.of("(locked)") : ""));
         }
         if (l.isEmpty()) note("None yet.");
         row("Back", null, "", by -> testing(SLOW));
@@ -260,13 +272,13 @@ final class Menu extends Panel {
     /** How bad, in words. */
     private String how(java.io.File f) {
         String kind = Saves.info(f, "kind");
-        if (kind.equals("crash")) return "The game ended by itself: " + Saves.info(f, "why") + ".";
-        if (kind.equals("freeze")) return "The game stood still.";
+        if (kind.equals("crash")) return Words.of("The game ended by itself: %1.", Words.told(Saves.info(f, "why")));
+        if (kind.equals("freeze")) return Words.of("The game stood still.");
         int n = play.slow.times(f);
-        return "Slowest: " + Saves.info(f, "worst") + " of 30. Slow for " + Saves.info(f, "under-29") + " s; longest frame " + Saves.info(f, "longest-frame") + " ms. " + (n == 1 ? "Once here." : n + " times here.");
+        return Words.of("Slowest: %1 of 30. Slow for %2 s; longest frame %3 ms. %4", Saves.info(f, "worst"), Saves.info(f, "under-29"), Saves.info(f, "longest-frame"), n == 1 ? Words.of("Once here.") : Words.of("%1 times here.", n));
     }
     private void slowOne(java.io.File f, int row) {
-        page(Saves.title(f), Saves.info(f, "place") + ", version " + Saves.info(f, "version") + ", " + Slow.mb(Slow.size(f)) + ". " + how(f), () -> slow(row));
+        page(when(f), Words.of("%1, version %2, %3. %4", Words.place(Saves.info(f, "place")), Saves.info(f, "version"), Words.size(Slow.mb(Slow.size(f))), how(f)), () -> slow(row));
         row("Back", null, "", by -> slow(row));
         boolean keep = Slow.kept(f), spot = Slow.spot(f);
         if (!spot) row(keep ? "Unlock" : "Lock", null, keep ? "It may be deleted by itself when room is needed." : "It is never deleted by itself.", by -> { play.slow.keep(f, !keep); slowOne(f, row); });
@@ -291,10 +303,11 @@ final class Menu extends Panel {
         Map<String, String> m = table();
         for (Buttons.Act a : Buttons.ACTS) {
             StringBuilder also = new StringBuilder();
-            for (Buttons.Act o : Buttons.others(m, a, m.get(a.key))) also.append(also.length() > 0 ? ", " : "").append(o.name);
+            for (Buttons.Act o : Buttons.others(m, a, m.get(a.key))) also.append(also.length() > 0 ? ", " : "").append(Words.of(o.name));
             final int me = rows.size();
-            Row r = row(a.name, null, also.length() > 0 ? "Used twice: this button also does: " + also + "." : a.own ? "An action of the port, not of the game." : "", by -> ask(a, me));
-            r.value.setText((also.length() > 0 ? "(twice)  " : "") + Buttons.words(m.get(a.key), xbox()));
+            Row r = row(a.name, null, also.length() > 0 ? Words.of("Used twice: this button also does: %1.", also) : a.own ? "An action of the port, not of the game." : "", by -> ask(a, me));
+            String b = Buttons.words(m.get(a.key), xbox());
+            r.value.setText(also.length() > 0 ? Words.of("(twice)  %1", b) : b);
         }
         mark(mark);
     }
@@ -305,7 +318,7 @@ final class Menu extends Panel {
     private boolean armed;                      // the press that opened the page is over
     private void ask(Buttons.Act a, int row) {
         page(a.name, a.own ? "Press the button, or hold two or three together and let go." : "Press the button.", () -> buttons(row));
-        note("Now: " + Buttons.words(table().get(a.key), xbox()));
+        note(Words.of("Now: %1", Buttons.words(table().get(a.key), xbox())));
         row("Cancel", null, "By touch, or by Android's Back.", by -> buttons(row));
         mark(0);
         waiting = a; waitingRow = row; pressed.clear(); held.clear(); armed = false;
@@ -350,11 +363,11 @@ final class Menu extends Panel {
             return;
         }
         StringBuilder names = new StringBuilder();
-        for (Buttons.Act o : others) names.append(names.length() > 0 ? ", " : "").append(o.name);
+        for (Buttons.Act o : others) names.append(names.length() > 0 ? ", " : "").append(Words.of(o.name));
         String was = m.get(a.key);
-        page("Already in Use", Buttons.words(b, xbox()) + " already does: " + names + ".", () -> buttons(row));
+        page("Already in Use", Words.of("%1 already does: %2.", Buttons.words(b, xbox()), names), () -> buttons(row));
         if (others.size() == 1 && (!was.contains("+") || others.get(0).own))
-            row("Swap", null, others.get(0).name + " then gets " + Buttons.words(was, xbox()) + ".", by -> { m.put(a.key, b); m.put(others.get(0).key, was); change("buttons", Buttons.text(m)); buttons(row); });
+            row("Swap", null, Words.of("%1 then gets %2.", Words.of(others.get(0).name), Buttons.words(was, xbox())), by -> { m.put(a.key, b); m.put(others.get(0).key, was); change("buttons", Buttons.text(m)); buttons(row); });
         row("Use for Both", null, "Every press then does both.", by -> { m.put(a.key, b); change("buttons", Buttons.text(m)); buttons(row); });
         row("Cancel", null, "", by -> buttons(row));
         mark(0);
@@ -362,7 +375,7 @@ final class Menu extends Panel {
     /** A combination of buttons the game uses: it sees the first one before the second is there. */
     private void gameToo(Buttons.Act a, String b, Map<String, String> m) {
         for (String x : b.split("\\+")) for (Buttons.Act o : Buttons.ACTS)
-            if (!o.own && m.get(o.key).equals(x) && b.contains("+")) { play.sign("Note: pressing " + Buttons.words(x, xbox()) + " first also does \"" + o.name + "\" in the game."); return; }
+            if (!o.own && m.get(o.key).equals(x) && b.contains("+")) { play.sign("Note: pressing %1 first also does \"%2\" in the game.", Buttons.words(x, xbox()), Words.of(o.name)); return; }
     }
 
     // ---- rows for settings

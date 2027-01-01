@@ -17,7 +17,7 @@ import java.io.File;
  * status.txt in the app's folder says the same for the copying script.
  */
 public class StartActivity extends Activity {
-    private GameText text, again, speed, licences;
+    private GameText text, again, speed, place, licences;
     private boolean dark;       // started by the script: lowest brightness, and nothing but black here
     private boolean checkOnly;  // only looks for the files (status.txt), does not start the game
 
@@ -35,32 +35,40 @@ public class StartActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setPadding(2 * pad, pad, 2 * pad, pad);
+        box.setPadding(2 * pad, pad, 2 * pad, pad / 3);
+        LinearLayout low = new LinearLayout(this), row = new LinearLayout(this);              // the buttons: always to be seen, however long the text is
+        low.setOrientation(LinearLayout.VERTICAL);
+        low.setGravity(Gravity.CENTER_HORIZONTAL);
+        low.setPadding(pad, pad / 3, pad, pad / 2);
         float dp = getResources().getDisplayMetrics().density;
         Look.Title title = new Look.Title(this);
         title.setText("The Last Story");
         box.addView(title, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        text = new GameText(this, 18, Look.TEXT, GameFont.PLAINLY);
+        text = new GameText(this, 16, Look.TEXT, GameFont.PLAINLY);
         text.setPadding(0, pad / 2, 0, 0);
         again = new GameText(this, 19, Look.TEXT, GameFont.CAPS).lit(true);
         again.setText("Check again");
         again.setBackground(Look.bar(dp));
         again.setPadding(pad, pad / 3, pad, pad / 3);
         again.setFocusable(true);                                   // (A or Enter presses it, as a tap does)
+        again.setFocusedByDefault(true);                            // (a controller's first press lights this one)
         again.setVisibility(View.INVISIBLE);
         again.setOnClickListener(v -> look());
         box.addView(text);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        p.topMargin = pad;
-        box.addView(again, p);
+        low.addView(again, p);
+        low.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         speed = new GameText(this, 17, Look.TEXT, GameFont.CAPS);           // how the game is built: the player's choice, also while it builds
-        speed.setPadding(pad, pad / 3, pad, pad / 3);
+        speed.setPadding(pad / 2, pad / 3, pad / 2, pad / 3);
         speed.setFocusable(true);
         speed.setVisibility(View.GONE);
         speed.setOnClickListener(v -> { Maker.gentle = !Maker.gentle; new Settings(new File(Setup.home(this), "settings.txt")).set("gentle-build", Maker.gentle ? "yes" : "no"); speed(); });
-        LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        q.topMargin = pad / 2;
-        box.addView(speed, q);
+        row.addView(speed);
+        place = new GameText(this, 17, Look.TEXT, GameFont.CAPS);           // where the game's files go: the device or the SD card
+        place.setPadding(pad / 2, pad / 3, pad / 2, pad / 3);
+        place.setFocusable(true);
+        place.setVisibility(View.GONE);
+        row.addView(place);
         final ScrollView all = new ScrollView(this);
         all.setDefaultFocusHighlightEnabled(false);                 // (without a button the page itself is chosen: not to be shown in grey)
         licences = new GameText(this, 14, Look.TEXT, GameFont.PLAINLY);
@@ -74,10 +82,14 @@ public class StartActivity extends Activity {
         });
         box.addView(licences, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         all.setFillViewport(true);
-        all.setBackgroundColor(Color.BLACK);
         all.addView(box);
-        if (dark && !getIntent().getBooleanExtra("menus", false)) box.setVisibility(View.INVISIBLE);
-        setContentView(all);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(Color.BLACK);
+        page.addView(all, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        page.addView(low, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        if (dark && !getIntent().getBooleanExtra("menus", false)) { box.setVisibility(View.INVISIBLE); low.setVisibility(View.INVISIBLE); }
+        setContentView(page);
         if (getIntent().getBooleanExtra("make", false) && getPackageName().endsWith(".test")) { make(); return; }
         look();
     }
@@ -100,24 +112,81 @@ public class StartActivity extends Activity {
     private static boolean making;                         // it goes on while the page is made anew
     private static String far = "";
     private static final String COPY = "disc-copy.txt";    // which file was chosen, to go on with after a break
-    private void speed() { speed.setText(Maker.gentle ? "Build speed: gentle (cooler, takes longer)" : "Build speed: fast (gets warm)"); speed.setVisibility(View.VISIBLE); }
+    private void speed() { speed.setText(Maker.gentle ? "Build speed: gentle (cooler, slower)" : "Build speed: fast (gets warm)"); speed.setVisibility(View.VISIBLE); }
     private void offer(String before, boolean files) {
         if (!making) Maker.gentle = new Settings(new File(Setup.home(this), "settings.txt")).yes("gentle-build");
-        long free = new android.os.StatFs(Setup.home(this).getPath()).getAvailableBytes();
-        boolean had = new File(Setup.home(this), COPY).exists();
+        final boolean had = new File(Setup.home(this), COPY).exists(), card = Card.on(this), choice = !making && !files && !Card.begun(this) && Card.folder(this) != null;
+        final String room = card ? "It needs about 5 GB on the SD card (free now: " + gb(Card.free(Card.place(this))) + ") and 2 GB on the device (free now: " + gb(Card.free(Setup.home(this))) + ")."
+            : "It needs 7 GB of free space (free now: " + gb(Card.free(Setup.home(this))) + ")";
         runOnUiThread(() -> {
             text.setText(files ? before + "The game's files are all here. Its program has to be built, once for this version of the app; the disc copy is not needed for it.\n\nThis takes about a quarter of an hour on a fast device. Best on the charger, with this page open. If it is broken off, it goes on where it was.\n\nThe device gets warm while it builds; if it gets too hot, press Build speed for a gentler build, now or while it builds."
                 : before + "This app holds none of the game's code, pictures, music or text. It needs a copy of your own disc: the European version (SLSP01), as .rvz file on this device. "
                 + "It takes the game out of it and builds its own program from it, here on the device. Nothing is sent anywhere.\n\n"
                 + "So far the app was only tested on the Retroid Pocket Duo and the Retroid Pocket 6. Other devices may work or not.\n\n"
-                + "This happens once and takes a while, about a quarter of an hour on a fast device. It needs 7 GB of free space (free now: " + free / 1000000000 + " GB). Best on the charger, with this page open. "
+                + "This happens once and takes a while, about a quarter of an hour on a fast device. " + room + (card ? "" : ".") + " Best on the charger, with this page open. "
                 + "If it is broken off, it goes on where it was.\n\nThe device gets warm while it builds; if it gets too hot, press Build speed for a gentler build, now or while it builds.");
             again.setText(files || had ? "Go on" : "Choose the disc copy");
             again.setOnClickListener(v -> { if (files || had) goOn(); else choose(); });
             again.setVisibility(View.VISIBLE);
             licences.setVisibility(View.VISIBLE);
             speed();
+            place.setVisibility(choice ? View.VISIBLE : View.GONE);
+            if (choice) {
+                place.setText(card ? "Game files go to: SD card" : "Game files go to: device");
+                place.setOnClickListener(v -> { put(!card); offer(before, false); place.requestFocus(); });
+            }
             again.requestFocus();
+        });
+    }
+    private static String gb(long bytes) { return bytes / 100000000L / 10.0 + " GB"; }
+    /** Nothing of the game is here yet: it goes there. */
+    private void put(boolean onCard) {
+        Card.now(this, onCard ? Card.folder(this) : null);
+        new Settings(new File(Setup.home(this), "settings.txt")).set("game-files", Card.on(this) ? "card" : "device");
+    }
+    /** What is missing for the whole game there; "": nothing. */
+    private String room(boolean onCard) {
+        long device = Card.free(Setup.home(this)), card = onCard ? Card.free(Card.folder(this)) : 0;
+        if (!onCard) return device < 7000000000L ? "the game needs 7 GB, and " + gb(device) + " are free" : "";
+        return card < Card.GAME ? "the game needs 5.3 GB on the SD card, and " + gb(card) + " are free" : device < Card.BUILD ? "the game needs 1.7 GB on the device besides the SD card, and " + gb(device) + " are free" : "";
+    }
+
+    // ---- the game's files to the SD card or back, as chosen in the menu
+    private static boolean moving;
+    private void move(boolean toCard) {
+        final String what = toCard ? "Moving the game's files to the SD card" : "Moving the game's files to the device";
+        runOnUiThread(() -> { getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); again.setVisibility(View.INVISIBLE); if (!moving) text.setText(what + "\n\n0 %"); });
+        synchronized (StartActivity.class) { if (moving) return; moving = true; }
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            String wrong = "";
+            final int[] told = {-1};
+            try {
+                Card.move(app, toCard, (done, of) -> {
+                    final int p = (int) (100 * done / Math.max(1, of));
+                    synchronized (told) { if (p <= told[0]) return; told[0] = p; }
+                    Setup.write(new File(Setup.home(app), "status.txt"), "moving " + p + "\n");
+                    StartActivity s = shown;
+                    if (s != null) s.runOnUiThread(() -> s.text.setText(what + "\n\n" + p + " %\n\nThis can take ten minutes or more, depending on the card, and happens once. Keep the card in the device and this page open. If it is broken off, it goes on where it was. Your saves are not touched."));
+                });
+            } catch (Exception e) {
+                android.util.Log.e("laststory", "moving", e);
+                wrong = "" + e.getMessage();
+                new Settings(new File(Setup.home(app), "settings.txt")).set("game-files", Card.on(app) ? "card" : "device");       // as it was: no new try at each start
+            }
+            moving = false;
+            StartActivity s = shown;
+            if (s == null) return;
+            if (wrong.isEmpty()) s.runOnUiThread(s::fresh);
+            else s.say("move-failed " + wrong.replace('\n', ' '), "The game's files could not be moved:\n\n" + wrong + "\n\nThey stay where they were, and the game works as before.");
+        }, "move").start();
+    }
+    private void noCard() {
+        say("no-card", "The game's files are on an SD card, and that card is not in the device. Put it in, then check again.\n\nYour saves are on the device and are not touched.");
+        if (Maker.kit(this)) runOnUiThread(() -> {
+            place.setText("Without that card: install the game again");
+            place.setOnClickListener(v -> { place.setVisibility(View.GONE); put(false); look(); });
+            place.setVisibility(View.VISIBLE);
         });
     }
     private void choose() {
@@ -135,6 +204,7 @@ public class StartActivity extends Activity {
     private void goOn() {
         again.setVisibility(View.INVISIBLE);
         licences.setVisibility(View.GONE);
+        place.setVisibility(View.GONE);
         speed();
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (making) { text.setText(far); return; }
@@ -145,7 +215,7 @@ public class StartActivity extends Activity {
             String wrong = null;
             boolean files = whole(app);
             try (android.os.ParcelFileDescriptor f = files ? null : app.getContentResolver().openFileDescriptor(android.net.Uri.parse(Setup.lines(new java.io.FileInputStream(copy)).get(0)), "r")) {
-                new Maker(app, line -> { Setup.write(new File(home, "status.txt"), line + "\n"); far = inWords(line); StartActivity s = shown; if (s != null) s.runOnUiThread(() -> s.text.setText(far)); }).all(f, new File(home, "game"));
+                new Maker(app, line -> { Setup.write(new File(home, "status.txt"), line + "\n"); far = inWords(line); StartActivity s = shown; if (s != null) s.runOnUiThread(() -> s.text.setText(far)); }).all(f, new File(Card.place(app), "game"));
             } catch (Exception e) {
                 android.util.Log.e("laststory", "making", e);
                 String m = "" + e.getMessage(); int at = m.indexOf("wrong: ");
@@ -159,7 +229,7 @@ public class StartActivity extends Activity {
             if (wrong == null) s.runOnUiThread(s::fresh); else s.offer("It stopped: " + wrong + "\n\n", whole(app));
         }, "make").start();
     }
-    private void fresh() { speed.setVisibility(View.GONE); again.setText("Check again"); again.setOnClickListener(v -> look()); look(); }
+    private void fresh() { speed.setVisibility(View.GONE); place.setVisibility(View.GONE); again.setText("Check again"); again.setOnClickListener(v -> look()); look(); }
     /** What Maker says, for the player. */
     static String inWords(String line) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)(?: MB)? of (\\d+)").matcher(line);
@@ -183,9 +253,10 @@ public class StartActivity extends Activity {
 
     private void look() {
         again.setVisibility(View.INVISIBLE);
+        place.setVisibility(View.GONE);
         text.setText("Looking for the game's files…");
         new Thread(() -> {
-            GameFont.load(Setup.home(this));
+            if (Setup.home(this) != null) GameFont.load(Card.place(this));
             try {
                 check();
             } catch (Exception e) {
@@ -206,13 +277,18 @@ public class StartActivity extends Activity {
         try { lacks = Setup.lacks(new String(java.nio.file.Files.readAllBytes(new File("/proc/cpuinfo").toPath()))); } catch (java.io.IOException e) { android.util.Log.w("laststory", "cpuinfo: " + e); }
         if (!lacks.isEmpty()) warn += "Warning: this device's processor is older than what the app was built for. The game may close by itself, but you can try.\n\n";
         if (making) { runOnUiThread(this::goOn); return; }
+        if (moving) { move(false); return; }                   // (only its page again)
+        if (Card.out(this)) { noCard(); return; }
         Setup.Check r = Setup.check(this);
         if (Maker.kit(this) && !(r.ok() && Maker.current(this))) {
             Setup.write(new File(Setup.home(this), "status.txt"), "no-game\n");
-            long free = new android.os.StatFs(Setup.home(this).getPath()).getAvailableBytes();
-            if (!new File(Setup.home(this), "game-files.txt").exists() && free < 7000000000L) {
-                say("no-room", "There is not enough free space: the game needs 7 GB, and " + free / 1000000000 + " GB are free. Make some room, then check again.");
-                return;
+            if (!Card.begun(this)) {
+                String room = room(Card.on(this));
+                if (!room.isEmpty() && (Card.on(this) || Card.folder(this) != null) && room(!Card.on(this)).isEmpty()) { put(!Card.on(this)); room = ""; }      // there it fits
+                if (!room.isEmpty()) {
+                    say("no-room", "There is not enough free space: " + room + ". Make some room" + (Card.folder(this) == null ? " or put in an SD card" : "") + ", then check again.");
+                    return;
+                }
             }
             android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
             getSystemService(android.app.ActivityManager.class).getMemoryInfo(m);
@@ -230,9 +306,12 @@ public class StartActivity extends Activity {
                 + Setup.home(this));
             return;
         }
+        final String test = Setup.testName(getIntent().getStringExtra("test"));
+        Card.tidy(this);                                       // (what an earlier move left in the old place)
+        final boolean toCard = new Settings(new File(Setup.home(this), "settings.txt")).get("game-files").equals("card");
+        if (test.isEmpty() && !checkOnly && toCard != Card.on(this) && (!toCard || Card.folder(this) != null)) { move(toCard); return; }
         Setup.write(new File(Setup.home(this), "status.txt"), "ready " + r.files + "\n");
         if (checkOnly) return;
-        final String test = Setup.testName(getIntent().getStringExtra("test"));
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
             startActivity(new Intent(this, GameActivity.class).putExtras(getIntent()).putExtra("test", test).putExtra("dark", dark));

@@ -77,8 +77,8 @@ final class Buttons {
     /** The buttons in words, by what is printed on them. */
     static String words(String buttons, boolean xbox) {
         StringBuilder s = new StringBuilder();
-        for (String b : buttons.split("\\+")) for (String[] n : NAMES) if (n[0].equals(swapped(b, xbox))) s.append(s.length() > 0 ? " + " : "").append(n[1]);
-        return buttons.equals("l3+r3") ? "both sticks pressed" : s.toString();
+        for (String b : buttons.split("\\+")) for (String[] n : NAMES) if (n[0].equals(swapped(b, xbox))) s.append(s.length() > 0 ? " + " : "").append(Character.isLowerCase(n[1].charAt(0)) ? Words.of(n[1]) : n[1]);      // (Start and Select are printed on them)
+        return buttons.equals("l3+r3") ? Words.of("both sticks pressed") : s.toString();
     }
 
     /** The actions besides this one that use one of these buttons (a combination counts only against the same or a part of it). */

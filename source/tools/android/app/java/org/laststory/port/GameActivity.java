@@ -24,6 +24,7 @@ public class GameActivity extends SDLActivity {
         try {
             args = Setup.prepare(this, test);
             settings = Settings.of(this, test);
+            Words.use(settings.get("language"));
         } catch (Exception e) {
             Log.e("laststory", "prepare", e);     // the game then says what it does not find
         }
@@ -35,7 +36,7 @@ public class GameActivity extends SDLActivity {
             dimAfter = getIntent().getIntExtra("dim-after", dimAfter);
             offAfter = getIntent().getIntExtra("off-after", offAfter);
         }
-        new Thread(() -> GameFont.load(Setup.home(this))).start();
+        new Thread(() -> GameFont.load(Card.place(this))).start();
         display();
         slow.start();
         spots.begin(dark && !menus);
@@ -221,7 +222,7 @@ public class GameActivity extends SDLActivity {
             @Override public void hidden(boolean now) { touchLook(); }
         });
         mLayout.addView(pad, Math.min(1, mLayout.getChildCount()), new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));      // over the game, under the signs
-        new Thread(() -> { GameIcons.load(Setup.home(this)); pad.postInvalidate(); }).start();
+        new Thread(() -> { GameIcons.load(Card.place(this)); pad.postInvalidate(); }).start();
     }
     private final Runnable hints = this::hints;
     private void hints() { pad.hint(prompts()); later.postDelayed(hints, 50); }
@@ -250,13 +251,13 @@ public class GameActivity extends SDLActivity {
     // ---- reports
     void report() {
         File dir = Report.begin(this, Report.folder(this), "report");
-        if (dir != null && !pictures(dir.getPath())) sign("Report " + number(dir) + " saved, without pictures.");
-        else if (dir != null) sign("Report " + number(dir) + ": saving the pictures…");
+        if (dir != null && !pictures(dir.getPath())) sign("Report %1 saved, without pictures.", number(dir));
+        else if (dir != null) sign("Report %1: saving the pictures…", number(dir));
     }
     static String number(File dir) { return dir.getName().replaceFirst("^0*(\\d+)-.*", "$1"); }
     /** From the game's program, on its writing thread. */
     static boolean picture(String path, int w, int h, java.nio.ByteBuffer rgba) { return Report.picture(path, w, h, rgba); }
-    public void picturesDone(String dir, int n) { if (!dir.contains("/critical/")) sign("Report " + number(new File(dir)) + " saved."); }
+    public void picturesDone(String dir, int n) { if (!dir.contains("/critical/")) sign("Report %1 saved.", number(new File(dir))); }
 
     /** A button of the port's own (settings: buttons); on the game's drawing thread, so nothing slow here. */
     public void pressed(String what) {
@@ -316,6 +317,9 @@ public class GameActivity extends SDLActivity {
         return m[0] != null && m[0].quit;
     }
 
+    /** Is there a card to put the game's files on, or are they on one? */
+    boolean card() { return Card.on(this) || Card.folder(this) != null; }
+
     /** Messages, in place of SDL's; called from the game's thread. */
     @Override
     public int messageboxShowMessageBox(int flags, String title, String message, int[] buttonFlags, int[] buttonIds,
@@ -323,9 +327,10 @@ public class GameActivity extends SDLActivity {
         // in a script's test no message may stay on the screen: it goes to the log, and the first answer is taken
         if (dark && !menus) { Log.e("laststory", "message: " + title + ": " + message); return buttonIds.length > 0 ? buttonIds[0] : 0; }
         final int[] answer = {buttonIds.length > 0 ? buttonIds[0] : 0};   // also what Back means
+        final String card = title.equals("A game file is missing") && Card.on(this) ? "\n\n" + Words.of("The game's files are on the SD card. If you took it out, put it back in first.") : "";
         show(() -> new Panel(this, dark, dimAfter, offAfter) {
             {
-                page(title, message, this::dismiss);
+                page(Words.told(title), Words.told(message) + card, this::dismiss);
                 for (int i = 0; i < buttonIds.length; ++i) {
                     final int id = buttonIds[i];
                     row(buttonTexts[i], null, "", by -> { answer[0] = id; dismiss(); });
@@ -357,8 +362,8 @@ public class GameActivity extends SDLActivity {
     private void tick() {
         String[] s = stats().split("\\|");
         android.os.BatteryManager b = getSystemService(android.os.BatteryManager.class);
-        if (s.length > 1) small.setText(s[1] + " FPS   Game " + Math.round(Float.parseFloat(s[0]))
-            + (b == null ? "" : "   Battery " + b.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) + "%"));
+        if (s.length > 1) small.setText(Words.of("%1 FPS   Game %2", s[1], Math.round(Float.parseFloat(s[0])))
+            + (b == null ? "" : Words.of("   Battery %1%", b.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY))));
         int k = ticks++ / 60 % 5;                               // a few pixels elsewhere each minute, for the OLED
         small.setTranslationX(k * 3 - 6); small.setTranslationY(k % 3 * 2);
         later.postDelayed(tick, 1000);
@@ -368,14 +373,16 @@ public class GameActivity extends SDLActivity {
     /** Told by the game's program after five tries; it ends some seconds later. */
     public void noVulkan(String why) {
         Log.w("laststory", "no Vulkan: " + why);
-        sign(why.contains("1.3") ? "This device's graphics driver does not have all of Vulkan 1.3, which the game needs. The game closes now.\n(" + why + ")"
-            : "The graphics did not start, after five tries. The game closes now: please start it again.\nIf that does not help, restart the device.", 12_000);
+        sign(12_000, why.contains("1.3") ? "This device's graphics driver does not have all of Vulkan 1.3, which the game needs. The game closes now.\n(%1)"
+            : "The graphics did not start, after five tries. The game closes now: please start it again.\nIf that does not help, restart the device.", why);
     }
 
     // ---- a short sign over the picture
     private GameText sign;
-    void sign(String text) { sign(text, 2500); }
-    void sign(String text, int ms) {
+    /** The English text (Words), and what is put in. */
+    void sign(String english, Object... parts) { sign(2500, english, parts); }
+    void sign(int ms, String english, Object... parts) {
+        final String text = Words.of(english, parts);
         Log.i("laststory", "sign: " + text);
         runOnUiThread(() -> {
             if (sign == null) {

@@ -128,7 +128,7 @@ final class Maker {
         double translated = seconds(t);
         compile(src);
         Files.write(new File(made, "stamp.txt").toPath(), stamp);
-        Files.copy(new File(src, "symbols.tsv").toPath(), new File(game.getParentFile(), "symbols.tsv").toPath(), StandardCopyOption.REPLACE_EXISTING);      // the names of the functions, for the log
+        Files.copy(new File(src, "symbols.tsv").toPath(), new File(game.getParentFile().equals(Card.place(c)) ? Setup.home(c) : game.getParentFile(), "symbols.tsv").toPath(), StandardCopyOption.REPLACE_EXISTING);      // the names of the functions, for the log
         clear(src); done.delete();
         said.line(String.format(Locale.ROOT, "made: %.0f s in all: tools %.0f, unpacking %.0f, translating %.0f, compiling %.0f; %d MB", seconds(t), tools, unpacked - tools, translated - unpacked, seconds(t) - translated, result(c).length() >> 20));
     }

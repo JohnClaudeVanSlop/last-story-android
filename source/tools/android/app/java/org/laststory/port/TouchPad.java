@@ -380,7 +380,7 @@ final class TouchPad extends View {
         for (int i = 0; i < 2; ++i) {
             paint.setStyle(Paint.Style.FILL); paint.setColor(0xE0181208); Path p = pill(wordX(i), wordY(), 150 * u, 52 * u, 26 * u); c.drawPath(p, paint);
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3.5f * u); paint.setColor(0xFFD9B45A); c.drawPath(p, paint);
-            label(c, WORDS[i], wordX(i), wordY(), 46 * u, 0xFFF6F0DC);
+            label(c, Words.of(WORDS[i]), wordX(i), wordY(), 46 * u, 266 * u, 0xFFF6F0DC);
         }
         boolean can = chosen >= 0;                       // the slider: faint until an icon is chosen
         float mid = getWidth() / 2f, y = railY(), at = mid + RAIL * u * (can ? 2 * (big[chosen] - LEAST) / (MOST - LEAST) - 1 : 2 * (1 - LEAST) / (MOST - LEAST) - 1);
@@ -390,11 +390,12 @@ final class TouchPad extends View {
         paint.setColor(gold); c.drawRect(mid - RAIL * u, y - 5 * u, at, y + 5 * u, paint);
         c.drawCircle(at, y, 27 * u, paint);
         paint.setColor(can ? 0xFFF6F0DC : 0x60F6F0DC); c.drawCircle(at, y, 13 * u, paint);
-        label(c, can ? Math.round(big[chosen] * 100) + "%" : "Size", mid + (RAIL + 115) * u, y, 40 * u, can ? 0xFFF6F0DC : 0x90F6F0DC);
-        label(c, "Drag an icon to move it. Tap one, then slide to size it.", getWidth() / 2f, getHeight() / 2f - 165 * u, 38 * u, 0xFFF6F0DC);
+        label(c, can ? Math.round(big[chosen] * 100) + "%" : Words.of("Size"), mid + (RAIL + 115) * u, y, 40 * u, 140 * u, can ? 0xFFF6F0DC : 0x90F6F0DC);
+        label(c, Words.of("Drag an icon to move it. Tap one, then slide to size it."), getWidth() / 2f, getHeight() / 2f - 165 * u, 38 * u, getWidth() * 0.94f, 0xFFF6F0DC);
     }
-    private void label(Canvas c, String w, float x, float y, float high, int color) {
+    private void label(Canvas c, String w, float x, float y, float high, float most, int color) {
         GameFont f = GameFont.now();
+        high *= Math.min(1, most / f.width(w, high, 0));
         c.save(); c.translate(x - f.width(w, high, 0) / 2, y + high * 0.33f);
         paint.setStyle(Paint.Style.FILL); paint.setColor(color); c.drawPath(f.line(w, high, 0), paint);
         c.restore();

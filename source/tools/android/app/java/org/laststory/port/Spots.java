@@ -47,13 +47,15 @@ final class Spots {
         return l;
     }
     static boolean slowPlace(File e) { return e.getParentFile().getName().equals("slow"); }
-    static String name(File e) { String n = Saves.info(e, "name"); return n.isEmpty() ? "Slow place, " + Saves.title(e) : n; }
-    static String what(File e) { String w = Saves.info(e, "what"); return w.isEmpty() ? "Play on from there, as you did before." : w; }
+    /** Its name for info.txt, and to be shown. */
+    private static String plain(File e) { String n = Saves.info(e, "name"); return n.isEmpty() ? "Slow place, " + Saves.title(e) : n; }
+    static String name(File e) { String n = Saves.info(e, "name"); return n.isEmpty() ? Words.of("Slow place, %1", Words.time(Saves.title(e))) : Words.told(n); }
+    static String what(File e) { String w = Saves.info(e, "what"); return Words.told(w.isEmpty() ? "Play on from there, as you did before." : w); }
     private static int number(File e, String what, int usual) {
         String s = Saves.info(e, what);
         return s.matches("\\d{1,3}") ? Integer.parseInt(s) : usual;
     }
-    static String takes(File e) { int s = number(e, "play", 60); return s < 90 ? "About a minute." : "About " + Math.round(s / 60f) + " minutes."; }
+    static String takes(File e) { int s = number(e, "play", 60); return s < 90 ? Words.of("About a minute.") : Words.of("About %1 minutes.", Math.round(s / 60f)); }
     private List<File> results() {
         File[] f = new File(home(), "results").listFiles((d, n) -> n.matches("\\d{8}-\\d{6}(-\\d+)?"));
         List<File> l = new ArrayList<>(f == null ? List.of() : Arrays.asList(f));
@@ -74,7 +76,7 @@ final class Spots {
             for (String n : new String[] {"state.snap", "picture.jpg"}) { File f = new File(moment, n); if (f.exists()) Files.copy(f.toPath(), new File(part, n).toPath()); }
             Setup.write(new File(part, "info.txt"), "name: Critical moment " + GameActivity.number(moment) + "\nwhat: Play on from there, as you did.\nplace: " + Saves.info(moment, "place") + "\nkind: yours\n");
             a.sign(part.renameTo(to) ? "It is in the list of test spots now. The moment itself stays." : "Not made.");
-        } catch (Exception e) { Log.w("laststory", "spots: " + e); wipe(part); a.sign("Not made: " + e.getMessage()); }
+        } catch (Exception e) { Log.w("laststory", "spots: " + e); wipe(part); a.sign("Not made: %1", e.getMessage()); }
     }
     static boolean yours(File e) { return Saves.info(e, "kind").equals("yours"); }
     void takeOff(File e) { if (slowPlace(e)) a.slow.spot(e, false); else if (yours(e) && all().contains(e)) wipe(e); }
@@ -90,13 +92,13 @@ final class Spots {
     void start(File e) {
         synchronized (this) { if (running || entry != null) return; entry = e; }
         try {
-            if (left() != null) { quit("your own moment of the last test is still there. See Test spots in the menu."); return; }
+            if (left() != null) { quit(Words.of("your own moment of the last test is still there. See Test spots in the menu.")); return; }
             wipe(own()); wipe(new File(home(), "nand"));
             File d = new File(home(), "results/new");
             wipe(d);
-            if (!d.mkdirs() || !own().mkdirs()) { quit("the folder could not be made."); return; }
-            if (!room()) { quit("the 2 GB for tests are full. Claude has to fetch them first."); return; }
-            if (d.getUsableSpace() < ROOM) { quit("less than 400 MB free on the device."); return; }
+            if (!d.mkdirs() || !own().mkdirs()) { quit(Words.of("the folder could not be made.")); return; }
+            if (!room()) { quit(Words.of("the 2 GB for tests are full. Claude has to fetch them first.")); return; }
+            if (d.getUsableSpace() < ROOM) { quit(Words.of("less than 400 MB free on the device.")); return; }
             copy(nand(), new File(home(), "nand"));
             File s = new File(Setup.home(a), "settings.txt");
             if (s.exists()) Files.copy(s.toPath(), new File(d, "settings.txt").toPath());
@@ -107,11 +109,11 @@ final class Spots {
             dir = d; tries = 0;
             a.sign("Test spot: your present moment is kept first…");
             if (!GameActivity.spotStart(Saves.state(e).getPath(), Saves.state(own()).getPath(), new File(home(), "nand").getPath(), d.getPath(), now, number(e, "play", 60), number(e, "heavy", 0)))
-                quit("one moment, please.");
+                quit(Words.of("one moment, please."));
         } catch (Exception x) { Log.e("laststory", "spots", x); quit(x.getMessage() + "."); }
     }
     private void quit(String why) {                        // nothing has changed for the player
-        a.sign("The test spot was not started: " + why, 5000);
+        a.sign(5000, "The test spot was not started: %1", why);
         if (dir != null) away().delete();
         entry = null; dir = null;
     }
@@ -122,7 +124,7 @@ final class Spots {
         File e = entry;
         if (e == null || running || !path.equals(Saves.state(e).getPath())) return false;
         if (ok) { running = true; Log.i("laststory", "spots: in " + e.getName()); }
-        else { GameActivity.spotFailed(); quit(why + "."); }
+        else { GameActivity.spotFailed(); quit(Words.told(why) + "."); }
         return true;
     }
     /** The spot is there and stands still: 3, 2, 1. */
@@ -141,8 +143,8 @@ final class Spots {
     void ended(String d, String facts) {
         button(false); big(null);
         File e = entry;
-        Setup.write(new File(d, "info.txt"), a.saves.describe("test spot") + "spot: " + e.getName() + "\nname: " + name(e) + "\nstate: " + Saves.state(e).getPath() + "\nrenderer: " + GameActivity.renderer() + "\n" + facts);
-        a.sign("Done, thank you. Back to your own moment…", 4000);
+        Setup.write(new File(d, "info.txt"), a.saves.describe("test spot") + "spot: " + e.getName() + "\nname: " + plain(e) + "\nstate: " + Saves.state(e).getPath() + "\nrenderer: " + GameActivity.renderer() + "\n" + facts);
+        a.sign(4000, "Done, thank you. Back to your own moment…");
         returning = true;
         goBack();
     }
@@ -153,12 +155,12 @@ final class Spots {
             boolean asked = returning;
             running = returning = false;
             if (asked) { asks = true; new Thread(() -> { pause(400); a.openMenu(); }).start(); }
-            else { wipe(new File(home(), "nand")); a.sign("You are back at your own moment.", 4000); }
+            else { wipe(new File(home(), "nand")); a.sign(4000, "You are back at your own moment."); }
             return;
         }
         Log.w("laststory", "spots: not back yet: " + why);
-        if (!returning) { a.sign("It could not be loaded: " + why + ". It is still kept.", 5000); return; }
-        if (++tries == 5) a.sign("Your own moment is kept, but cannot be loaded yet: " + why + ". Trying on…", 5000);
+        if (!returning) { a.sign(5000, "It could not be loaded: %1. It is still kept.", Words.told(why)); return; }
+        if (++tries == 5) a.sign(5000, "Your own moment is kept, but cannot be loaded yet: %1. Trying on…", Words.told(why));
         new Thread(() -> { pause(1000); goBack(); }).start();   // never given up: the save folder in use is only a copy
     }
     private static void pause(int ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { /* go on */ } }
@@ -176,7 +178,7 @@ final class Spots {
                     row("No", null, "", by -> { answer(false); dismiss(); });
                     row("Yes", null, "Something looked, sounded or moved wrong. Claude then looks at this one closely.", by -> { answer(true); dismiss(); });
                 } else {
-                    page("Your own moment", "The game was closed during a test spot. Your own moment from before it is kept (" + Saves.title(own()) + ", " + Saves.info(own(), "place") + ").", back);
+                    page("Your own moment", Words.of("The game was closed during a test spot. Your own moment from before it is kept (%1, %2).", Words.time(Saves.title(own())), Words.place(Saves.info(own(), "place"))), back);
                     row("Go back to it", null, "The game goes on from there.", by -> { dismiss(); new Thread(Spots.this::goBack).start(); });
                     row("Not now", null, "It stays kept: pause menu, Test Options, Test Spots.", by -> dismiss());
                 }
@@ -239,12 +241,13 @@ final class Spots {
             if (!(a.over() instanceof RelativeLayout)) return;
             if (button == null) {
                 button = Look.framed(a, 16, GameFont.CAPS);
-                button.setText("Stop test"); button.setAlpha(0.8f);
+                button.setAlpha(0.8f);
                 button.setOnClickListener(v -> stop());
                 RelativeLayout.LayoutParams p = new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 p.addRule(RelativeLayout.ALIGN_PARENT_TOP); p.addRule(RelativeLayout.ALIGN_PARENT_RIGHT); p.topMargin = p.rightMargin = 24;
                 a.over().addView(button, p);
             }
+            button.setText(Words.of("Stop test"));
             button.setVisibility(on ? View.VISIBLE : View.GONE);
         });
     }

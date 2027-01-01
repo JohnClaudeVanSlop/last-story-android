@@ -121,10 +121,10 @@ final class Saves {
             if (!asked) { noState(dir, "the program was busy"); end(); }
         } catch (Exception e) { failed(e); }
     }
-    private void failed(Exception e) { Log.e("laststory", "saves", e); a.sign("Not saved: " + e.getMessage()); end(); }
+    private void failed(Exception e) { Log.e("laststory", "saves", e); a.sign("Not saved: %1", e.getMessage()); end(); }
     private void noState(File dir, String why) {
         try { Setup.write(new File(dir, "info.txt"), describe("critical") + "no state: " + why + "\n"); } catch (Exception e) { Log.w("laststory", "saves: " + e); }
-        a.sign("Moment " + GameActivity.number(dir) + " kept as a report only, it cannot be loaded: " + why + ".");
+        a.sign("Moment %1 kept as a report only, it cannot be loaded: %2.", GameActivity.number(dir), Words.told(why));
     }
 
     /** The game's program has done it, or not; on one of its threads. */
@@ -139,9 +139,9 @@ final class Saves {
                     if (last.exists()) last.renameTo(old);
                     if (dir.renameTo(last)) wipe(old);
                     a.sign("Loaded. What was before is in the menu, under Quick Saves.");
-                } else { wipe(dir); a.sign("Not loaded: " + why + "."); }
+                } else { wipe(dir); a.sign("Not loaded: %1.", Words.told(why)); }
             } else if (dir.getParentFile().getName().equals("critical")) {
-                if (ok) a.sign("Critical moment " + GameActivity.number(dir) + " kept."); else noState(dir, why);
+                if (ok) a.sign("Critical moment %1 kept.", GameActivity.number(dir)); else noState(dir, why);
             } else if (ok) {
                 String name = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
                 File to = new File(home("quick"), name);
@@ -151,8 +151,8 @@ final class Saves {
                     for (int i = SLOTS; i < l.size(); ++i) wipe(l.get(i));      // only here, only quick ones
                     a.sign("Saved.");
                 } else a.sign("Not saved: it could not be put in its place.");
-            } else { wipe(dir); a.sign("Not saved: " + why + "."); }
-        } catch (Exception e) { Log.e("laststory", "saves", e); a.sign("Not saved: " + e.getMessage()); }
+            } else { wipe(dir); a.sign("Not saved: %1.", Words.told(why)); }
+        } catch (Exception e) { Log.e("laststory", "saves", e); a.sign("Not saved: %1", e.getMessage()); }
         end();
     }
     /** From the menu, after the question. */

@@ -36,9 +36,9 @@ final class Settings {
         new One("in-between", "in-between pictures, up to 60 a second in play; the game's own speed stays 30 (yes, no)", "yes", "no"),
         new One("cutscenes-60", "the same in cutscenes; as the game was made, they stay at 30 (no, yes)", "no", "yes"),
         new One("even-motion", "more even motion, for a sixtieth of a second more delay (no, yes)", "no", "yes"),
-        new One("resolution", "resolution in play: 640 x 528 times this (1: 480p, 2: 960p, 2.25: 1080p)", "2.25", "2", "1"),
-        new One("heavy-960", "play drawn at 960p while a place is too heavy for the graphics chip, so that it stays smooth; for 1080p (yes, no)", "yes", "no"),
-        new One("cutscene-resolution", "another one for cutscenes (0: the same)", "0", "1", "2", "2.25"),
+        new One("resolution", "resolution in play: 640 x 528 times this (1: 480p, 2: 960p, 2.25: 1080p, 3: 1440p)", "2.25", "3", "2", "1"),
+        new One("heavy-960", "play drawn at 960p while a place is too heavy for the graphics chip, so that it stays smooth; for 1080p and 1440p (yes, no)", "yes", "no"),
+        new One("cutscene-resolution", "another one for cutscenes (0: the same)", "0", "1", "2", "2.25", "3"),
         new One("glow", "bright places shine over their edges, as the game was made (yes, no)", "yes", "no"),
         new One("colour-grading", "each place's own tint, as the game was made (yes, no)", "yes", "no"),
         new One("depth-blur", "blur in the distance where the game has it (yes, no)", "yes", "no"),
@@ -64,6 +64,7 @@ final class Settings {
         new One("true-60", "still being tested: the game itself runs 60 steps a second in play (no, yes, room: only where the device keeps up)", "no", "yes", "room"),
         new One("slowdown-recorder", "records slow places by itself while you play, for Claude to look at later (yes, no)", "yes", "no"),
         new One("gentle-build", "the app that builds the game on the device: fewer pieces at a time, for less heat; it takes longer (no, yes)", "no", "yes"),
+        new One("game-files", "where the game's own files are to lie: device or card (the SD card); they are moved at the next start", "device", "card"),
         new One("language", "en, fr, es, de, it (after a restart)", "en", "fr", "es", "de", "it"),
         new One("sound", "sound (yes, no; after a restart)", "yes", "no"),
     };
@@ -102,7 +103,7 @@ final class Settings {
                     if (name.equals("renderer")) continue;                                       // up to version 0.3.0: Vulkan or OpenGL
                     One o = one(name);
                     if (o == null && name.matches("[a-z][a-z0-9-]{1,40}") && value.matches("[\\x20-\\x7E]*")) { newer.add(name + " = " + value); continue; }
-                    if (name.endsWith("resolution") && value.matches("[34]")) value = "2.25";    // 1440p and more, up to version 0.2
+                    if (name.endsWith("resolution") && value.equals("4")) value = "2.25";    // more than 1440p, up to version 0.2
                     if (o != null && !o.takes(value)) value = value.toLowerCase(java.util.Locale.ROOT);
                     if (o != null && o.takes(value)) chosen.put(name, value);
                     else { odd = true; android.util.Log.w("laststory", "settings: not taken: " + l.substring(0, Math.min(80, l.length()))); }

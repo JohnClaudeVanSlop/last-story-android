@@ -50,7 +50,7 @@ final class Report {
             return dir;
         } catch (Exception e) {
             Log.e("laststory", "report", e);
-            a.sign("Not saved: " + e.getMessage());
+            a.sign("Not saved: %1", e.getMessage());
             return null;
         }
     }

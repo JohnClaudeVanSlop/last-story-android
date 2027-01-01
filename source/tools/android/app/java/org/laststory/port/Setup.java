@@ -16,7 +16,8 @@ import java.util.List;
 /**
  * The app's folder (Android/data/org.laststory.port/files) and what is in it:
  *
- *   game/          the extracted game           fonts/, symbols.tsv, shaderlist.txt
+ *   game/          the extracted game (or in the app's folder on the SD card: Card)
+ *   fonts/, symbols.tsv, shaderlist.txt
  *   nand/          the player's saves           settings.txt   the player's settings
  *   log.txt        the last run's log           log-previous.txt
  *   tests/NAME/    a test: its own settings.txt, saves (nand/), log and pictures
@@ -84,14 +85,9 @@ final class Setup {
      * at again.
      */
     static Check check(Context c) throws IOException {
-        File home = home(c), marker = new File(home, "checked.txt");
-        List<String> list;
-        try { list = lines(c.getAssets().open("files.txt")); }
-        catch (IOException e) {                               // the app that takes them from the player's disc copy itself (phone.py)
-            File f = new File(home, "game-files.txt");
-            list = f.exists() ? lines(new FileInputStream(f)) : new ArrayList<>();
-        }
-        String stamp = list.size() + " " + list.hashCode();
+        File home = home(c), marker = new File(home, "checked.txt"), at = Card.place(c);
+        List<String> list = list(c);
+        String stamp = list.size() + " " + list.hashCode() + (at.equals(home) ? "" : " " + at);
         boolean quick = marker.exists() && lines(new FileInputStream(marker)).contains(stamp);
         Check r = new Check();
         for (String l : list) {
@@ -100,7 +96,7 @@ final class Setup {
             String path = l.substring(tab + 1);
             if (quick && !path.startsWith("game/sys/") && path.startsWith("game/")) continue;
             ++r.files;
-            File f = new File(home, path);
+            File f = new File(path.startsWith("game/") ? at : home, path);
             long size = f.length();
             if (size == Long.parseLong(l.substring(0, tab))) continue;
             if (r.first.isEmpty()) r.first = path;
@@ -109,6 +105,15 @@ final class Setup {
         if (r.ok()) { if (!quick) write(marker, stamp + "\n"); }
         else if (quick) { marker.delete(); return check(c); }      // something went: the full count
         return r;
+    }
+
+    /** Every file the game needs: "size<tab>path" each. */
+    static List<String> list(Context c) throws IOException {
+        try { return lines(c.getAssets().open("files.txt")); }
+        catch (IOException e) {                               // the app that takes them from the player's disc copy itself (phone.py)
+            File f = new File(Card.place(c), "game-files.txt");
+            return f.exists() ? lines(new FileInputStream(f)) : new ArrayList<>();
+        }
     }
 
     /** Counts the starts in a row that ended before the game was seen (video.cpp). */
@@ -191,7 +196,8 @@ final class Setup {
         if (log.exists()) { before.delete(); log.renameTo(before); }
         List<String> args = new ArrayList<>();
         String h = home.getPath() + "/";
-        args.add(h + "game");
+        args.add(new File(Card.place(c), "game").getPath());
+        Os.setenv("WIIKIT_SHADERCACHE", h + "shadercache", true);           // (the program would take the folder beside game/)
         for (String[] a : new String[][] {{"--nand", nand.getPath()}, {"--fonts", h + "fonts"}, {"--symbols", h + "symbols.tsv"},
                                           {"--shader-list", h + "portlist.txt"}, {"--keys", h + "keys.txt"}, {"--input", "pad"}}) {
             args.add(a[0]);

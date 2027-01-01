@@ -1,6 +1,6 @@
 # The Last Story on Android
 
-Play **The Last Story** (Wii, European version) on an Android handheld or phone, in 1080p, at up to 60 FPS.
+Play **The Last Story** (Wii, European version) on an Android handheld or phone, in 1080p or 1440p, at up to 60 FPS.
 
 ![Aiming the crossbow in the first boss fight, with the touch controls](pictures/touch-aiming.jpg)
 
@@ -30,7 +30,7 @@ No controller needed. The buttons don't just say *A* or *ZL*, they show what the
 |---|---|
 | Android | 13 or newer |
 | Graphics | a driver with Vulkan 1.3 |
-| Free space | 7 GB, plus about 5 GB for the disc copy (you can delete the copy afterwards) |
+| Free space | 7 GB, plus about 5 GB for the disc copy (you can delete the copy afterwards). 5 of the 7 GB can go on an SD card. |
 | The game | a copy of your own **European** disc, `SLSP01`, as an `.rvz` file |
 
 The US and Japanese versions don't work.
@@ -49,7 +49,7 @@ The game then starts by itself. All of this happens on your device, and nothing 
 
 ## What it can do
 
-- 1080p
+- 1080p, or 1440p on fast devices
 - 60 FPS in two ways, under *Graphics*, *Frame Rate*:
   - **Interpolated** (the setting at first): the game runs at its own 30, and frames are added in between.
   - **Native** (new, still being tested): the game itself runs at 60 and responds sooner. It needs a fast device; the Retroid Pocket 6 can do it. *Adaptive* goes back to interpolated where a place is too heavy. Cutscenes stay at 30.

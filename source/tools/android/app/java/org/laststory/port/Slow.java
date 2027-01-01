@@ -102,9 +102,9 @@ final class Slow {
     /** For the menu: the space used, and the card. */
     String where() {
         File c = onCard();
-        String s = "Inside: " + mb(sizes(list(inside()))) + " of 1 GB. ";
-        if (c == null) return s + "No SD card: they stay inside.";
-        return s + "On the SD card: " + mb(sizes(list(c))) + " of 4 GB." + (card.isEmpty() ? "" : " " + card);
+        String in = Words.size(mb(sizes(list(inside()))));
+        if (c == null) return Words.of("Inside: %1 of 1 GB. No SD card: they stay inside.", in);
+        return Words.of("Inside: %1 of 1 GB. On the SD card: %2 of 4 GB. %3", in, Words.size(mb(sizes(list(c)))), Words.of(card)).trim();
     }
     static String mb(long n) { return n < (1L << 20) / 2 ? "0 MB" : (n + (1L << 19) >> 20) + " MB"; }
 
@@ -308,7 +308,7 @@ final class Slow {
     private void word(String s, Runnable tapped) {
         float dp = a.getResources().getDisplayMetrics().density;
         GameText t = tapped == null ? new GameText(a, 16, Look.INK, GameFont.PLAINLY).plain() : new GameText(a, 18, Look.INK, GameFont.CAPS).lit(true);
-        t.setText(s);
+        t.setText(Words.of(s));
         if (tapped != null) {
             t.setBackground(Look.bar(dp)); t.setPadding(Math.round(18 * dp), Math.round(8 * dp), Math.round(18 * dp), Math.round(8 * dp));
             t.setOnClickListener(v -> tapped.run());
