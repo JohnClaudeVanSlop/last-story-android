@@ -17,7 +17,7 @@ import java.io.File;
  * status.txt in the app's folder says the same for the copying script.
  */
 public class StartActivity extends Activity {
-    private GameText text, again, speed, place, licences;
+    private GameText text, again, speed, place, driver, licences;
     private boolean dark;       // started by the script: lowest brightness, and nothing but black here
     private boolean checkOnly;  // only looks for the files (status.txt), does not start the game
 
@@ -69,6 +69,16 @@ public class StartActivity extends Activity {
         place.setFocusable(true);
         place.setVisibility(View.GONE);
         row.addView(place);
+        driver = new GameText(this, 17, Look.TEXT, GameFont.CAPS);          // only after a start without a picture
+        driver.setText("Choose a graphics driver");
+        driver.setPadding(pad / 2, pad / 3, pad / 2, pad / 3);
+        driver.setFocusable(true);
+        driver.setVisibility(View.GONE);
+        driver.setOnClickListener(v -> {
+            try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), Driver.FILE); }
+            catch (android.content.ActivityNotFoundException e) { text.setText("This device has no page to choose a file with."); }
+        });
+        row.addView(driver);
         final ScrollView all = new ScrollView(this);
         all.setDefaultFocusHighlightEnabled(false);                 // (without a button the page itself is chosen: not to be shown in grey)
         licences = new GameText(this, 14, Look.TEXT, GameFont.PLAINLY);
@@ -189,12 +199,39 @@ public class StartActivity extends Activity {
             place.setVisibility(View.VISIBLE);
         });
     }
+    // ---- a graphics driver of the player's own, for a device whose own does not do (Driver)
+    private static boolean anyway;                        // tried again in spite of the last start
+    private void driver(String why) {
+        final Settings s = new Settings(new File(Setup.home(this), "settings.txt"));
+        final boolean own = s.get("graphics-driver").equals("chosen");
+        say("no-start", why + "\n\nYou can try again. If it stays so, restart the device, or try another graphics driver: a .zip file as emulators use them (Turnip, for instance). None comes with this app. "
+            + "If the game does not run with it, it goes back to the device's own by itself.\n\nGraphics driver now: " + (own ? Driver.name(this) : "the device's own"));
+        runOnUiThread(() -> {
+            again.setText("Start the game");
+            again.setOnClickListener(v -> { anyway = true; fresh(); });
+            driver.setVisibility(View.VISIBLE);
+            place.setText("Use the device's own");
+            place.setOnClickListener(v -> { s.set("graphics-driver", "device"); driver(why); });
+            place.setVisibility(own ? View.VISIBLE : View.GONE);
+        });
+    }
+    private void driverTaken(android.net.Uri file) {
+        new Thread(() -> {
+            String said;
+            try (java.io.InputStream in = getContentResolver().openInputStream(file)) {
+                said = "The driver is here: " + Driver.take(this, in);
+                new Settings(new File(Setup.home(this), "settings.txt")).set("graphics-driver", "chosen");
+            } catch (Driver.Wrong e) { said = e.getMessage(); } catch (java.io.IOException | RuntimeException e) { android.util.Log.w("laststory", "driver: " + e); said = "The file could not be read."; }
+            driver(said);
+        }, "driver").start();
+    }
     private void choose() {
         try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1); }
         catch (android.content.ActivityNotFoundException e) { text.setText("This device has no page to choose a file with."); }
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == Driver.FILE && result == RESULT_OK && data != null && data.getData() != null) { driverTaken(data.getData()); return; }
         if (request != 1 || result != RESULT_OK || data == null || data.getData() == null) return;
         try { getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (SecurityException e) { android.util.Log.w("laststory", "not kept: " + e); }
         Setup.write(new File(Setup.home(this), COPY), data.getData() + "\n");
@@ -229,7 +266,7 @@ public class StartActivity extends Activity {
             if (wrong == null) s.runOnUiThread(s::fresh); else s.offer("It stopped: " + wrong + "\n\n", whole(app));
         }, "make").start();
     }
-    private void fresh() { speed.setVisibility(View.GONE); place.setVisibility(View.GONE); again.setText("Check again"); again.setOnClickListener(v -> look()); look(); }
+    private void fresh() { speed.setVisibility(View.GONE); driver.setVisibility(View.GONE); place.setVisibility(View.GONE); again.setText("Check again"); again.setOnClickListener(v -> look()); look(); }
     /** What Maker says, for the player. */
     static String inWords(String line) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)(?: MB)? of (\\d+)").matcher(line);
@@ -312,6 +349,16 @@ public class StartActivity extends Activity {
         if (test.isEmpty() && !checkOnly && toCard != Card.on(this) && (!toCard || Card.folder(this) != null)) { move(toCard); return; }
         Setup.write(new File(Setup.home(this), "status.txt"), "ready " + r.files + "\n");
         if (checkOnly) return;
+        if (!test.isEmpty() && getPackageName().endsWith(".test") && getIntent().getStringExtra("driver") != null) {          // a script's trial: a .zip beside its settings, as if it was chosen
+            final File run = Setup.runDir(this, test);
+            String said;
+            try (java.io.InputStream in = new java.io.FileInputStream(new File(run, "driver.zip"))) { said = "taken " + Driver.take(this, in); } catch (Driver.Wrong e) { said = "not taken: " + e.getMessage(); }
+            Setup.write(new File(run, "driver-said.txt"), said + "\n");
+            Settings.of(this, test).set("graphics-driver", said.startsWith("taken ") ? "chosen" : "device");
+        }
+        final String why = test.isEmpty() && !anyway ? Driver.noStart(this) : "";
+        anyway = false;
+        if (!why.isEmpty()) { driver(why); return; }
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
             startActivity(new Intent(this, GameActivity.class).putExtras(getIntent()).putExtra("test", test).putExtra("dark", dark));

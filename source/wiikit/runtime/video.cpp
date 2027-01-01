@@ -643,6 +643,9 @@ void efb_clear(int x, int y, int w, int h) {
 // WIIKIT_EFBDUMP=N: the EFB as PNGs during frame N (counted in XFB copies):
 // before each EFB copy, and every WIIKIT_EFBDUMP_EVERY draws (debugging)
 long efb_dump_frame = std::getenv("WIIKIT_EFBDUMP") ? std::atol(std::getenv("WIIKIT_EFBDUMP")) : -1;
+const char* const fade_wish = std::getenv("WIIKIT_CAPTURE_FADE");
+bool fade_dark = false;                                  // a draw of depth alone came before in this frame
+uint32_t fade_verts = 0;                                 // drawn in this frame on an equal depth after such a one
 long efb_dump_every = std::getenv("WIIKIT_EFBDUMP_EVERY") ? std::atol(std::getenv("WIIKIT_EFBDUMP_EVERY")) : 0;
 bool efb_dumping() { return (long)cnt.frames == efb_dump_frame; }
 // WIIKIT_DRAWSHOW=N,N,...: those draws of that frame in full in the log, and the EFB before (a) and after them (b)
@@ -1982,6 +1985,10 @@ void draw_vk(uint8_t prim, uint8_t vflags, const uint8_t* pieces, uint32_t npiec
         d.prog = prog;
         ++cnt.draws;
         draw_base = 0;                                 // drawn
+        if (fade_wish) {                               // WIIKIT_CAPTURE_FADE
+            if (!(cm & 0x18) && (bp[0x40] & 0x11) == 0x11) fade_dark = true;
+            else if (fade_dark && cm & 8 && (bp[0x40] & 15) == 5) fade_verts += n;
+        }
     }
     draw_prog = d.prog;
     if (below_on) {
@@ -2120,6 +2127,8 @@ void cap_piece(const uint8_t* end) {
     cap_p = end;
 }
 void cap_frame(const uint8_t* p) {                 // a frame ends at p
+    const uint32_t fading = std::exchange(fade_verts, 0);
+    fade_dark = false;
     static bool asked = false;
     if (!asked) {
         asked = true;
@@ -2139,9 +2148,21 @@ void cap_frame(const uint8_t* p) {                 // a frame ends at p
         cap_f = nullptr;
         rt_log("video: captured: %.1f MB", (double)size / 1048576);
     }
-    if (cap_want.empty() || std::chrono::duration<double>(Clock::now() - cap_t0).count() < cap_want.front().at) return;
-    CaptureWish c = cap_want.front();
-    cap_want.pop_front();
+    // WIIKIT_CAPTURE_FADE=FILES:FRAMES:PAUSE: by itself, fade-N.cap, when a figure is drawn twice (depth alone, then colours where the depth is
+    // equal: one that fades), at most FILES of them, PAUSE seconds apart, each another figure
+    static int files = 0, frames = 6, made = 0;
+    static double pause = 5, last = -1e9;
+    static const bool read = fade_wish && std::sscanf(fade_wish, "%d:%d:%lf", &files, &frames, &pause) > 0;
+    const double now = std::chrono::duration<double>(Clock::now() - cap_t0).count();
+    CaptureWish c;
+    static std::vector<uint32_t> met;                      // as many corners as these: known already
+    if (read && fading >= 200 && made < files && now - last >= pause && std::none_of(met.begin(), met.end(), [&](uint32_t m) { return fading * 20 > m * 19 && fading * 20 < m * 21; })) {
+        last = now;
+        met.push_back(fading);
+        c = {now, frames, "fade-" + std::to_string(++made) + ".cap"};
+        rt_log("video: a figure fades at %.1f s, %u corners", now, fading);
+    } else if (cap_want.empty() || now < cap_want.front().at) return;
+    else { c = cap_want.front(); cap_want.pop_front(); }
     cap_f = std::fopen(c.file.c_str(), "wb");
     if (!cap_f) { rt_log("video: cannot write %s", c.file.c_str()); return; }
     rt_log("video: capturing %d frames from frame %llu to %s", c.frames, (unsigned long long)cnt.frames, c.file.c_str());
@@ -4713,8 +4734,9 @@ bool pause_menu(const char* title) {
 // The phone: asleep, or another app in front. SDL tells it from within
 // SDL_PollEvent and then holds this thread there until the game is back.
 void vk_well();
+void driver_well();
 bool SDLCALL on_app_event(void*, SDL_Event* e) {
-    if (e->type == SDL_EVENT_WILL_ENTER_BACKGROUND) { os_pause(true); slow_pictures_rest(500); vk_well(); warm_hold = true; if (g_vk) { vkgl_hold(true); vkgl_sleep(); } }
+    if (e->type == SDL_EVENT_WILL_ENTER_BACKGROUND) { os_pause(true); slow_pictures_rest(500); vk_well(); driver_well(); warm_hold = true; if (g_vk) { vkgl_hold(true); vkgl_sleep(); } }
     if (e->type == SDL_EVENT_DID_ENTER_FOREGROUND) { os_pause(false); warm_hold = false; if (g_vk) { vkgl_wake(); vkgl_hold(false); } }
     return true;
 }
@@ -4724,6 +4746,16 @@ bool SDLCALL on_app_event(void*, SDL_Event* e) {
 // two of them what a driver could trip over each time, its own cache on the disk, is made anew.
 std::string vk_mark;
 void (*fell)(const std::string& why) = nullptr;
+void (*driver_off)(const std::string& why) = nullptr;
+// The port's mark for a start with a driver of the player's own (WIIKIT_DRIVER_MARK): it goes after half a minute of pictures,
+// or when the game is left in order. Still there at the next start, that driver ended or stopped the game.
+void driver_well() {
+    static std::string mark = [] { const char* e = std::getenv("WIIKIT_DRIVER_MARK"); return std::string(e ? e : ""); }();
+    if (mark.empty() || cnt.presents < 60) return;
+    std::error_code ec;
+    std::filesystem::remove(mark, ec);
+    mark.clear();
+}
 void vk_begin() {
     if (opt.shader_cache.empty()) return;
     vk_mark = opt.shader_cache + "/vulkan-starting.txt";
@@ -4845,6 +4877,7 @@ std::string place_now, stats_now;
 void video_set_place(const std::string& place) { { std::lock_guard<std::mutex> lk(place_mx); place_now = place; } slow_place(); }
 std::string video_stats() { std::lock_guard<std::mutex> lk(place_mx); return stats_now; }
 void video_set_fell(void (*told)(const std::string&)) { fell = told; }
+void video_set_driver_off(void (*told)(const std::string&)) { driver_off = told; }
 const char* video_renderer() { return g_vk ? "Vulkan" : "OpenGL"; }
 std::string video_place() { std::lock_guard<std::mutex> lk(place_mx); return place_now; }
 
@@ -4910,6 +4943,7 @@ void video_run(const char* title) {
             if (fell) { fell(why); SDL_Delay(8000); }            // time to read it
             rt_die("video: no Vulkan: %s", why.c_str());
         }
+        if (driver_off && !vkgl_driver_fault().empty()) driver_off(vkgl_driver_fault());
     }
     if (!g_vk) win = SDL_CreateWindow(title, w0, h0, wflags | SDL_WINDOW_OPENGL);
     if (!win) rt_die("video: SDL_CreateWindow: %s", SDL_GetError());
@@ -5028,6 +5062,7 @@ void video_run(const char* title) {
         }
         if (opt.quit_after > 0 && std::chrono::duration<double>(now - t0).count() > opt.quit_after) quit = true;
         if (cnt.presents >= 300) vk_well();
+        if (cnt.presents >= 1800) driver_well();
         else if (g_vk && cnt.presents >= 10) {
             static const char* bad = std::getenv("WIIKIT_VKTEST");
             if (bad && !std::strcmp(bad, "crash")) { rt_log("video: a test ends the game here"); std::abort(); }
@@ -5036,6 +5071,7 @@ void video_run(const char* title) {
         if (answer_question()) quit = true;
         if (quit) {
             vk_well();
+            driver_well();
             slow_closing();
             slow_pictures_rest(800);
             slow_closed();

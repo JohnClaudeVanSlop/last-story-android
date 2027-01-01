@@ -76,7 +76,8 @@ Invoke-Tool 'd8' { & "$bt\d8.bat" --release --min-api 33 --lib $jar --output "$w
 
 # the libraries, without their debug names (the full one stays in build\android-arm64 for reading crash reports)
 $strip = Get-ChildItem "$sdk\ndk\28.2.13676358\toolchains\llvm\prebuilt\*\bin\llvm-strip.exe" | Select-Object -First 1
-foreach ($l in "$b\$LibDir\libmain.so", "$sdl\lib\arm64-v8a\libSDL3.so") {
+$drv = @(if (!$AppDir) { 'libdriver.so', 'libhook_impl.so', 'libmain_hook.so' })       # a graphics driver of the player's own (driver/README.md); an older version's Java has no use for it
+foreach ($l in @("$b\$LibDir\libmain.so", "$sdl\lib\arm64-v8a\libSDL3.so") + @($drv | ForEach-Object { "$b\$LibDir\$_" })) {
     Invoke-Tool 'strip' { & $strip.FullName --strip-unneeded -o "$w\lib\arm64-v8a\$(Split-Path $l -Leaf)" $l }
 }
 
@@ -89,7 +90,7 @@ Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::Open($base, 'Update')
 try {
     $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$w\dex\classes.dex", 'classes.dex', 'Optimal')
-    foreach ($l in @('libSDL3.so', 'libmain.so') + @(if ($Beside) { 'libolder.so' }) + @(if ($Kit) { 'libkit_clang.so', 'libkit_lld.so', 'libkit_python.so' })) { $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$w\lib\arm64-v8a\$l", "lib/arm64-v8a/$l", 'NoCompression') }
+    foreach ($l in @('libSDL3.so', 'libmain.so') + $drv + @(if ($Beside) { 'libolder.so' }) + @(if ($Kit) { 'libkit_clang.so', 'libkit_lld.so', 'libkit_python.so' })) { $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$w\lib\arm64-v8a\$l", "lib/arm64-v8a/$l", 'NoCompression') }
     if ($Kit) { $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$Kit\kit.zip", 'assets/kit.zip', 'NoCompression'); $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$Kit\kit-stamp.txt", 'assets/kit-stamp.txt') }
 } finally { $zip.Dispose() }
 Invoke-Tool 'zipalign' { & "$bt\zipalign.exe" -f -P 16 4 $base "$w\aligned.apk" }

@@ -44,6 +44,7 @@ public class GameActivity extends SDLActivity {
         getSystemService(android.hardware.input.InputManager.class).registerInputDeviceListener(plugged, later);
         touchLook();
         gyroLook();
+        if (!Setup.told.isEmpty()) later.postDelayed(() -> sign(12_000, Setup.told), 3000);
     }
     @Override protected void onDestroy() { gyro.run(false); getSystemService(android.hardware.input.InputManager.class).unregisterInputDeviceListener(plugged); below.end(); super.onDestroy(); }
 
@@ -373,8 +374,37 @@ public class GameActivity extends SDLActivity {
     /** Told by the game's program after five tries; it ends some seconds later. */
     public void noVulkan(String why) {
         Log.w("laststory", "no Vulkan: " + why);
+        Driver.noStart(this, why);
         sign(12_000, why.contains("1.3") ? "This device's graphics driver does not have all of Vulkan 1.3, which the game needs. The game closes now.\n(%1)"
             : "The graphics did not start, after five tries. The game closes now: please start it again.\nIf that does not help, restart the device.", why);
+    }
+
+    /** Told by the game's program: the chosen driver did not open, the device's own draws. */
+    public void driverOff(String why) {
+        Log.w("laststory", "driver: not used: " + why);
+        if (settings != null) Driver.off(this, settings);
+        sign(12_000, "The chosen graphics driver does not work here. The game uses the device's own.\n(%1)", why);
+    }
+    private java.util.function.Consumer<String> driverTaken;
+    /** The file page; then: what there is to say ("": taken). */
+    void chooseDriver(java.util.function.Consumer<String> then) {
+        driverTaken = then;
+        try { startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"), Driver.FILE); }
+        catch (android.content.ActivityNotFoundException e) { then.accept("This device has no page to choose a file with."); }
+    }
+    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        final java.util.function.Consumer<String> then = driverTaken;
+        if (request != Driver.FILE || result != RESULT_OK || data == null || data.getData() == null) return;
+        new Thread(() -> {
+            String said = "";
+            try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
+                Driver.take(this, in);
+                if (settings != null) settings.set("graphics-driver", "chosen");
+            } catch (Driver.Wrong e) { said = e.getMessage(); } catch (java.io.IOException | RuntimeException e) { Log.w("laststory", "driver: " + e); said = "The file could not be read."; }
+            final String s = said;
+            runOnUiThread(() -> { if (then != null && !isDestroyed()) then.accept(s); });
+        }, "driver").start();
     }
 
     // ---- a short sign over the picture

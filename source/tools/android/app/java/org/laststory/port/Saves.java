@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Two separate kinds of saves of the port's own, apart from the game's, which they never touch:
- *   quick/DATE-TIME/          five; a sixth takes the place of the oldest
+ *   quick/DATE-TIME/          five; a sixth takes the place of the oldest; the player can delete them in the menu
  *   critical/NNN-DATE-TIME/   moments the player marks: never replaced or deleted but by the player; each is also a report
  *   before/last/              what was there before the last load
  * In each: state.snap (the running game, snap.h), picture.jpg, info.txt. A quick one is made in "new" and renamed when it is whole.
@@ -157,6 +157,13 @@ final class Saves {
     }
     /** From the menu, after the question. */
     boolean delete(File critical) { return critical().contains(critical) && wipe(critical); }
+    /** The same for quick ones and the one before the last load; not while one is being made or loaded. */
+    boolean deleteQuick(List<File> these) {
+        if (!begin()) return false;
+        boolean all = true;
+        try { for (File f : these) all &= (quick().contains(f) || f.equals(before())) && wipe(f); } finally { end(); }
+        return all;
+    }
 
     private static boolean wipe(File f) {
         File[] all = f.listFiles();

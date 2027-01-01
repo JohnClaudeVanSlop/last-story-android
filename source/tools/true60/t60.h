@@ -12,6 +12,8 @@ static PPC_INLINE double t60_part(double v) { return (double)(float)(v * g_t60_s
 static PPC_INLINE double t60_whole(double v) { return g_t60_tick ? v : 0; }
 static PPC_INLINE double t60_nth(double n) { return !g_t60_half ? n : g_t60_tick ? 2 * n : 2 * n + 1; }
 static PPC_INLINE uint32_t t60_count(uint32_t n) { return n & g_t60_tick; }
+static PPC_INLINE uint32_t t60_cpart(uint32_t n) { return (uint32_t)(int32_t)((int32_t)n * g_t60_sum); }
+static PPC_INLINE double t60_mid(double v) { return g_t60_tick ? v : (double)(float)(v + 0.5); }
 static inline double t60_share(double k) { return !g_t60_half || !(k > 0 && k < 1) ? k : (double)(float)(1 - std::sqrt(1 - k)); }
 static inline double t60_keep(double k) { return !g_t60_half || !(k > 0) ? k : (double)(float)std::sqrt(k); }
 static inline double t60_rel(double v, double k) { return !g_t60_half ? v : (double)(float)(v * (1 - std::sqrt(1 - k)) / k); }

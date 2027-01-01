@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 #ifdef __ANDROID__
 #define VK_USE_PLATFORM_ANDROID_KHR
+#include <dlfcn.h>
 #endif
 #include <vulkan/vulkan.h>
 #include <SDL3/SDL_vulkan.h>
@@ -1989,8 +1990,31 @@ VkDescriptorSetLayout set_layout(VkDescriptorType type, uint32_t n, bool vertex_
     return l;
 }
 
+// ---- a driver of the player's own (WIIKIT_DRIVER: its file; WIIKIT_DRIVER_HOOKS: where the port's helper libraries are) -----------
+std::string driver_fault;
+bool driver_on = false;                              // it is the one being opened, or in use
+std::string driver_tag;                              // its size: two of them may call themselves the same (the cache's file)
+#ifdef __ANDROID__
+bool (*driver_taken)() = nullptr;
+void driver_find() {
+    const char *file = std::getenv("WIIKIT_DRIVER"), *hooks = std::getenv("WIIKIT_DRIVER_HOOKS");
+    if (!file || !*file || !hooks || driver_on || !driver_fault.empty()) return;
+    const std::string all = file;
+    const size_t at = all.rfind('/') + 1;
+    void* lib = dlopen("libdriver.so", RTLD_NOW | RTLD_LOCAL);      // (stays, as the driver does)
+    auto open = lib ? reinterpret_cast<const char* (*)(const char*, const char*, const char*)>(dlsym(lib, "driver_open")) : nullptr;
+    driver_taken = lib ? reinterpret_cast<bool (*)()>(dlsym(lib, "driver_taken")) : nullptr;
+    const char* wrong = open && driver_taken ? open(hooks, all.substr(0, at).c_str(), all.c_str() + at) : dlerror();
+    if (!open || !driver_taken || wrong) { driver_fault = wrong ? wrong : "?"; return; }
+    std::error_code ec;
+    driver_tag = " " + std::to_string(std::filesystem::file_size(all, ec));
+    driver_on = true;
+}
+#endif
+
 void open_device(bool debug) {
-    if (!SDL_Vulkan_LoadLibrary(nullptr)) die(SDL_GetError());
+    family = 0;
+    if (!SDL_Vulkan_LoadLibrary(driver_on ? "libdriver.so" : nullptr)) die(SDL_GetError());
     get_proc = reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
     if (!get_proc) die("no way into Vulkan");
     auto version = reinterpret_cast<PFN_vkEnumerateInstanceVersion>(get_proc(nullptr, "vkEnumerateInstanceVersion"));
@@ -2024,6 +2048,9 @@ void open_device(bool debug) {
         made = create(&ic, nullptr, &inst);
     }
     if (made != VK_SUCCESS) die("no Vulkan instance", made);
+#ifdef __ANDROID__
+    if (driver_on && !driver_taken()) die("the file could not be loaded as a driver");
+#endif
 #define LOAD(n) n = reinterpret_cast<PFN_##n>(get_proc(inst, #n)); if (!n) die("no " #n);
     I_FUNCS(LOAD)
 #undef LOAD
@@ -2184,10 +2211,21 @@ bool vkgl_open(bool debug, std::string& why) {
     static bool opened = false;
     if (opened) return true;                             // tried again for the window's sake: all this stands
     opening = true;
-    try { open_device(debug); } catch (const Fail& f) { why = f.why; opening = false; return false; }
+#ifdef __ANDROID__
+    driver_find();
+#endif
+    for (;;) {
+        try { open_device(debug); break; } catch (const Fail& f) { why = f.why; }
+        if (!driver_on) { opening = false; return false; }
+        driver_fault = why;                              // the chosen driver does not do: the device's own
+        driver_on = false;
+        SDL_Vulkan_UnloadLibrary();
+    }
+    if (!driver_fault.empty()) say("the chosen driver is not used: %s", driver_fault.c_str());
     opening = false;
     return opened = true;
 }
+const std::string& vkgl_driver_fault() { return driver_fault; }
 bool vkgl_window(SDL_Window* win, std::string& why) {
     window = win;
     if (!surface_make()) { why = std::string("no surface for the window: ") + SDL_GetError(); return false; }
@@ -2223,7 +2261,7 @@ void vkgl_warm(const VkglWarm& w, bool (*source)(const std::string&, std::string
         pipe_list = w.folder + "/pipelines.txt";
         lists.push_back(pipe_list);
         char name[40];
-        std::snprintf(name, sizeof name, "/driver-%016llx.bin", (unsigned long long)text_hash(chip_name));
+        std::snprintf(name, sizeof name, "/driver-%016llx.bin", (unsigned long long)text_hash(chip_name + (driver_on ? driver_tag : "")));
         cache_file = w.folder + name;
         std::vector<uint8_t> d;
         if (FILE* f = std::fopen(cache_file.c_str(), "rb")) {

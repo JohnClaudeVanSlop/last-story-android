@@ -66,6 +66,7 @@ final class Settings {
         new One("gentle-build", "the app that builds the game on the device: fewer pieces at a time, for less heat; it takes longer (no, yes)", "no", "yes"),
         new One("game-files", "where the game's own files are to lie: device or card (the SD card); they are moved at the next start", "device", "card"),
         new One("language", "en, fr, es, de, it (after a restart)", "en", "fr", "es", "de", "it"),
+        new One("graphics-driver", "the graphics driver: device (its own) or chosen (the file taken over in the menu; Snapdragon only; after a restart)", "device", "chosen"),
         new One("sound", "sound (yes, no; after a restart)", "yes", "no"),
     };
     /** A handheld with buttons of its own: there the touch controller is off at first. */

@@ -48,6 +48,7 @@ def main(debs, sdl, out):
     mit = open(os.path.join(here, "..", "..", "..", "LICENSE"), encoding="utf-8").read()
     s = ["The Last Story port. Not made, supported or approved by Nintendo or Mistwalker. The app holds none of the game's code, pictures, music or text.\n",
          "== The port and wiikit ==\n" + mit.strip(), "== SDL ==\n" + open(sdl, encoding="utf-8").read().strip(),
+         "== libadrenotools, liblinkernsbypass ==\nhttps://github.com/bylaws/libadrenotools , https://github.com/bylaws/liblinkernsbypass ; the part that loads a graphics driver of the player's own, changed.\n" + open(os.path.join(here, "..", "driver", "LICENSE"), encoding="utf-8").read().strip(),
          "The parts below are built by the Termux project (https://termux.dev) and taken over unchanged."]
     for title, deb, text, note in PARTS:
         p = package(os.path.join(debs, deb + ".deb"))

@@ -1585,7 +1585,7 @@
 80546F54	amount	C: read: steps since, compared with a length
 8037770C	amount	C: read: steps since, compared with a length
 8037C0E8	amount	C: read: steps since, compared with a length
-8037B8E4	amount	C: read: steps since, compared with a length
+8037B8E4	amountw:30:6	C: read: steps since, compared with a length; waits for A by being set back from length - 5 to length - 6 (1 Jan, found by the user: at half the count A never got through)
 8030C758	amount	C: read: steps since, compared with a length
 802CA088	amount	C: read: steps since, compared with a length
 802574A4	amount	C: read: steps since, compared with a length
@@ -1817,3 +1817,40 @@
 80123A3C	event	C: the same: the long press is noticed once
 80123670	event	C: the same: the long press is noticed once
 80123AF0	event	C: the same: the long press is noticed once
+80298540	amount	C: read (1 Jan): an enemy's volley: the clock its shots are timed by
+8029824C	event	C: the same: each shot once
+80298324	event	C: the same: what ends a second after the shot, once
+802A053C	amount	C: read (1 Jan): the same volley in another kind of enemy
+802A03D4	event	C: the same: each shot once
+802A480C	amount	C: read (1 Jan): a wait of so many seconds (x 30), counted in five states
+802A4824	amount	C: the same wait
+802A483C	amount	C: the same wait
+802A486C	amount	C: the same wait
+802A4890	amount	C: the same wait
+803236CC	amount	C: read (1 Jan): steps since this act began: waits of 30, 60, 90, 180 and a leap of 27
+80329C30	event	C: the same: what happens at the tenth, once
+80328D0C	mid	C: the same: the leap's place on its way
+80328EFC	mid	C: the same: the leap's place a step before, for its direction
+804604A4	amount	C: read (1 Jan): steps since this act began: waits of 24 to 1200 and two leaps (LISTS.md said 'nobody reads it': wrong)
+80465394	eventr	C: the same: at every 30th, once
+80463FE0	mid	C: the same: the first leap's place
+804641D0	mid	C: the same: its place a step before
+804646C8	mid	C: the same: the second leap's place
+804648B8	mid	C: the same: its place a step before
+8030C768	amount	C: read (1 Jan): a wait of 60 steps, beside 8030C758
+8045425C	amount	C: read (1 Jan): a wait of 90 steps, beside 80454254 (LISTS.md said 'nobody reads it': wrong)
+803F9D20	amount	C: read (1 Jan): steps counted up to a stored length
+8040FE98	amount	C: read (1 Jan): steps counted up to a stored length, sister of 8040FF38
+800F4F6C	amount	C: read (1 Jan): labels that stand for 60 steps and fade in the last 15
+8043EED4	amount	C: read (1 Jan): steps to the next small movement of a figure, by chance
+8043EF10	events	C: read (1 Jan): the same: the count against a chance drawn anew at every step
+804D5ED4	amount	C: read (1 Jan): a menu's clock: something at every N-th and every 300th step
+804D37C4	event	C: the same: every N-th, once
+804D5D10	eventr	C: the same: every 300th, once
+80285AB4	amounth	C: read (1 Jan): a turn in 12 counts, 2 a step: at 60 it went twice as far
+802F45D4	amounth	C: the same turn in a sister class
+802FA22C	amounth	C: the same turn in a sister class
+80276580	amounth	C: the same turn in a sister class
+8027158C	amounth	C: the same turn in a sister class
+80373BC0	amountc	C: read (1 Jan): the last 90 steps run back, 3 a step: lasted half as long
+80373DF0	amount	C: the same: and forth again, 1 a step

@@ -5,6 +5,8 @@ true60/patches.tsv: ADDRESS <tab> KIND <tab> why
   amount  a fixed whole-number step counts only on every second step
   amountn:K the same from the count K on: the counts before it are not time but places in a doing, each one step long
   amountc the same, written with the carry (addic, addic.)
+  amounth a fixed even number counts at every step, half of it (2 a step: 1 at 60)
+  mid     a count slowed by 'amount' that is read as a place on a way: half a count further on the step between
   whole   a fixed float amount added (the constant loaded here) counts only on every second step
   half    a fixed float amount added (the constant loaded here, or the result of this product or quotient) is multiplied by the step's length
   share   a share per step (the constant loaded here) becomes 1 - (1 - k)^length
@@ -19,6 +21,7 @@ true60/patches.tsv: ADDRESS <tab> KIND <tab> why
   rela:K  the first number of this addition goes with a share of K, and is made smaller as that share is
   rate    the steps a second, read where the speeds are kept per 1/30 s: 30 on half steps too
   rel:K   a number that goes with a share of K is made smaller as that share is
+  events  a comparison with a number drawn anew at every step ("count < chance: not yet"): on the step between it is smaller, or the draws are twice as many
   eventr  the same for "every N-th count": a remainder that is 0 (sub.)
   x:K     a value read is multiplied by K on half steps only
   suma    an addition's first number (sumb: the second) is multiplied by the step's length: x + rate
@@ -84,6 +87,7 @@ for name in sorted(os.listdir(SRC)):
             elif kind == "rate": new = re.sub(r"(c\.r\[\d+\] = )(ld32\(.*\));  //", r"\1t60_rate(\2);  //", l, count=1)
             elif kind == "amount": new = re.sub(r"(c\.r\[\d+\] = c\.r\[\d+\] \+ )(0x[0-9A-F]+u);", r"\1t60_count(\2);", l, count=1)
             elif kind.startswith("amountn:"): new = re.sub(r"c\.r\[(\d+)\] = c\.r\[(\d+)\] \+ (0x[0-9A-F]+u);", rf"c.r[\1] = c.r[\2] + ((int32_t)c.r[\2] >= {int(kind[8:])} ? t60_count(\3) : \3);", l, count=1)
+            elif kind.startswith("amountw:"): end, less = kind[8:].split(":"); new = re.sub(r"c\.r\[(\d+)\] = c\.r\[(\d+)\] \+ (0x[0-9A-F]+u);", rf"c.r[\1] = c.r[\2] + (c.r[\2] - (c.r[{end}] - {less}) < 2 ? \3 : t60_count(\3));", l, count=1)      # a clock that waits by being set back: whole steps at its two waiting places
             elif kind in ("suma", "sumb"): v = kind[3]; new = re.sub(rf"([, ]){v} = (c\.f\[\d+\])([,;])", rf"\1{v} = t60_len(\2)\3", l, count=1)
             elif kind == "keepc": new = re.sub(r"cc = (c\.f\[\d+\]);", r"cc = t60_keep(\1);", l, count=1)
             elif kind.startswith("rela:"): new = re.sub(r"a = (c\.f\[\d+\]),", rf"a = t60_rel(\1, {float(kind[5:])}),", l, count=1)
@@ -102,8 +106,11 @@ for name in sorted(os.listdir(SRC)):
             elif kind == "rnd": new = "    { void t60_rand(uint32_t); t60_rand(g.lr); }" + l
             elif kind == "draw": new = re.sub(r"^(\s*)\{ c\.lr = ", r"\1t60_draw(); { c.lr = ", l, count=1)
             elif kind == "unlen": new = l.replace("a * cc", "a * (cc / g_t60_len)", 1)
+            elif kind == "amounth": new = re.sub(r"(c\.r\[\d+\] = c\.r\[\d+\] \+ )(0x[0-9A-F]+u);", r"\1t60_cpart(\2);", l, count=1)
+            elif kind == "mid": new = re.sub(r"fp_single\(c, (\d+), (a - b)\);", r"fp_single(c, \1, t60_mid(\2));", l, count=1)
             elif kind == "amountc": new = re.sub(r"(add_ca\(c, c\.r\[\d+\], )(0x[0-9A-F]+u)(, 0\);)", r"\1t60_count(\2)\3", l, count=1)
             elif kind == "eventl": new = re.sub(r"(cr_cmp_[su]\(c, (\d), [^;]*\);)", lambda m: m.group(1) + f" if (!g_t60_tick) {{ c.cr[{int(m.group(2)) * 4}] = 0; c.cr[{int(m.group(2)) * 4 + 1}] = 1; }}", l, count=1)
+            elif kind == "events": new = re.sub(r"(cr_cmp_[su]\(c, (\d), [^;]*\);)", lambda m: m.group(1) + f" if (!g_t60_tick) {{ c.cr[{int(m.group(2)) * 4}] = 1; c.cr[{int(m.group(2)) * 4 + 1}] = 0; }}", l, count=1)
             elif kind == "event": new = re.sub(r"(cr_cmp_[su]\(c, (\d), [^;]*\);)", r"\1 t60_event(c, \2);", l, count=1)
             elif kind == "eventr": new = l.replace("cr0_rc(c, r);", "cr0_rc(c, r); t60_event(c, 0);", 1)
             else: sys.exit(f"{a}: {kind}?")

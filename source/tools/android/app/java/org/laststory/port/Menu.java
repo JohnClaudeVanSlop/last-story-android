@@ -73,7 +73,21 @@ final class Menu extends Panel {
         row("Visual Effects", null, "Bloom, colour grading, depth of field, light shafts and shadows.", by -> effects(0));
         choice("Performance Overlay", "small-display", "A small line at the top while you play: frames per second, the game's own frame rate, and battery.", "no", "Off", "yes", "On");
         if (Below.screen(play) != null) choice("Bottom Screen", "bottom-screen", "On: your party and the map are on the lower screen, and the top one is free of them. Off: everything is on the top screen. If you switch the lower screen off yourself, choose Off here too.", "no", "Off", "yes", "On");
+        final int mine = rows.size();
+        if (Driver.can()) row("Graphics Driver", set.get("graphics-driver").equals("chosen") ? "Own File" : "Device", "The driver the graphics chip works with. Leave it as it is if the game runs well.", by -> driver(mine, 0, ""));
         row("Back", null, "", by -> main(GRAPHICS));
+        mark(mark);
+    }
+    /** What counts from the next start on; said: how taking a file over went. */
+    private void driver(int from, int mark, String said) {
+        final String name = Driver.name(play);
+        final boolean own = set.get("graphics-driver").equals("chosen");
+        page("Graphics Driver", said.isEmpty() ? "For Snapdragon devices where the game is slow or looks wrong. No driver comes with this app.\n\nA change counts when you start the game again. If it does not run, the device's own driver comes back." : said, () -> graphics(from));
+        row("Device", own ? "" : "In Use", "The driver this device came with.", by -> { change("graphics-driver", "device"); driver(from, 0, ""); });
+        if (!name.isEmpty()) row(name, own ? "In Use" : "", "The driver you chose.", by -> { change("graphics-driver", "chosen"); driver(from, 1, ""); });
+        row("Choose a File", null, "A driver is a .zip file, as emulators use them (Turnip, for instance). It takes the place of the one chosen before.", by -> play.chooseDriver(wrong ->
+            driver(from, wrong.isEmpty() ? 1 : 0, wrong.isEmpty() ? "The driver is here. Quit the game and start it again to use it." : wrong)));
+        row("Back", null, "", by -> graphics(from));
         mark(mark);
     }
     /** One row over two settings: in-between (pictures added between the game's 30) and, in a program that can, true-60 (the game itself at 60). */
@@ -140,15 +154,28 @@ final class Menu extends Panel {
         return r;
     }
     private void quick(int mark) {
-        page("Quick Saves", "Choose one to go back to it. The game's own saves stay as they are.", () -> main(QUICK));
+        page("Quick Saves", "Choose one to go back to it or to delete it. The game's own saves stay as they are.", () -> main(QUICK));
         row("New Quick Save", null, Words.of("Keeps this moment, as %1 does while you play. The oldest of five makes room.", key("quicksave")), by -> { dismiss(); new Thread(play.saves::quickSave).start(); });
         java.util.List<java.io.File> l = play.saves.quick();
         java.io.File before = play.saves.before();
-        for (int i = 0; i < l.size(); ++i) { final int me = rows.size(); java.io.File f = l.get(i); entry(f, when(f), i == 0 ? "The newest." : "", by -> load(f, () -> quick(me))); }
-        if (before != null) { final int me = rows.size(); entry(before, Words.of("Before the last load\n%1", when(before)), "What was there when you last loaded: for a wrong press.", by -> load(before, () -> quick(me))); }
+        for (int i = 0; i < l.size(); ++i) { final int me = rows.size(); java.io.File f = l.get(i); entry(f, when(f), i == 0 ? "The newest." : "", by -> load(f, () -> quick(me), () -> forget(f, me))); }
+        if (before != null) { final int me = rows.size(); entry(before, Words.of("Before the last load\n%1", when(before)), "What was there when you last loaded: for a wrong press.", by -> load(before, () -> quick(me), () -> forget(before, me))); }
+        if (l.size() > 1) { final int me = rows.size(); row("Delete All", null, "All quick saves in this list. Asks once more.", by -> forgetAll(l, me)); }
         if (l.isEmpty()) note("None yet.");
         row("Back", null, "", by -> main(QUICK));
         mark(mark);
+    }
+    private void forget(java.io.File f, int row) {
+        page("Delete This Save?", Words.of("%1. This cannot be undone. The game's own saves stay as they are.", when(f)), () -> quick(row));
+        row("Cancel", null, "", by -> quick(row));
+        row("Delete", null, "", by -> { play.sign(play.saves.deleteQuick(java.util.List.of(f)) ? "Deleted." : "It could not be deleted."); quick(row); });
+        mark(0);
+    }
+    private void forgetAll(java.util.List<java.io.File> l, int row) {
+        page("Delete All?", Words.of("%1 quick saves. This cannot be undone. The game's own saves stay as they are.", l.size()), () -> quick(row));
+        row("Cancel", null, "", by -> quick(row));
+        row("Delete All", null, "", by -> { play.sign(play.saves.deleteQuick(l) ? "Deleted." : "It could not be deleted."); quick(0); });
+        mark(0);
     }
     private void critical(int mark) {
         java.util.List<java.io.File> l = play.saves.critical();
@@ -164,7 +191,7 @@ final class Menu extends Panel {
     private void moment(java.io.File f, int row) {
         page(Words.of("Critical Moment %1", GameActivity.number(f)), Words.of("%1, %2, version %3. With it are kept: the pictures before it, the log, the settings and a copy of the game's own saves.", when(f), Words.place(Saves.info(f, "place")), Saves.info(f, "version")), () -> critical(row));
         row("Back", null, "", by -> critical(row));
-        if (Saves.state(f).exists()) row("Load", null, "Asks once more.", by -> load(f, () -> moment(f, row)));
+        if (Saves.state(f).exists()) row("Load", null, "Asks once more.", by -> load(f, () -> moment(f, row), null));
         if (Saves.state(f).exists()) row("Make It a Test Spot", null, "A copy goes into the list of test spots. The moment itself stays as it is.", by -> { new Thread(() -> play.spots.fromCritical(f)).start(); critical(row); });
         row("Delete", null, "Asks once more.", by -> {
             page(Words.of("Delete moment %1?", GameActivity.number(f)), "This cannot be undone.", () -> moment(f, row));
@@ -174,16 +201,19 @@ final class Menu extends Panel {
         });
         mark(0);
     }
-    private void load(java.io.File f, Runnable goBack) {
+    /** forget: what its row "Delete" does; null: none here. */
+    private void load(java.io.File f, Runnable goBack, Runnable forget) {
         if (GameActivity.snapInfo(Saves.state(f).getPath()).isEmpty()) {
             page("Cannot Be Loaded", "The file is damaged, or was made by a version that keeps them differently.", goBack);
             row("Back", null, "", by -> goBack.run());
+            if (forget != null) row("Delete", null, "Asks once more.", by -> forget.run());
             mark(0);
             return;
         }
         page("Load This Save?", Words.of("%1. The game goes back to that moment. What is now is kept as \"Before the last load\".", when(f)), goBack);
         row("Cancel", null, "", by -> goBack.run());
         row("Load", null, "", by -> { dismiss(); new Thread(() -> play.saves.load(f)).start(); });
+        if (forget != null) row("Delete", null, "Asks once more.", by -> forget.run());
         mark(0);
     }
 

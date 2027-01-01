@@ -232,6 +232,8 @@ std::string video_stats();
 // Vulkan was asked for, but OpenGL draws: it could not be had, or the last start with it did not get as far as the
 // game. Told once, on the renderer's thread, before the first picture.
 void video_set_fell(void (*told)(const std::string& why));
+// The driver the player chose (WIIKIT_DRIVER) did not open, and the device's own is in use.
+void video_set_driver_off(void (*told)(const std::string& why));
 // The host's input as a Wii Remote (read by wpad.cpp): WPAD core button
 // bits; the pointer over the picture VI shows, -1..1 with y down, when the
 // mouse is inside it; shake while the Remote is to be shaken.

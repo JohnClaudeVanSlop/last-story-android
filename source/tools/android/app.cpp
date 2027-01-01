@@ -96,6 +96,15 @@ void fell(const std::string& why) {
     k.caught();
     k.e->DeleteLocalRef(s);
 }
+void driver_off(const std::string& why) {
+    Call k;
+    jmethodID m = k.method("driverOff", "(Ljava/lang/String;)V");
+    if (!m) return;
+    jstring s = k.e->NewStringUTF(why.c_str());
+    k.e->CallVoidMethod(k.activity, m, s);
+    k.caught();
+    k.e->DeleteLocalRef(s);
+}
 std::string slow_begin(const std::string& why) {
     Call k;
     jmethodID m = k.method("slowBegin", "(Ljava/lang/String;)Ljava/lang/String;");
@@ -142,6 +151,7 @@ RtGameLayer layer("The Last Story's app", [] {
     video_set_report(picture, pictures_done);
     snap_set_told(snap_told);
     video_set_fell(fell);
+    video_set_driver_off(driver_off);
     if (const char* b = std::getenv("LASTSTORY_BUTTONS")) video_option("buttons", b);
 });
 }  // namespace

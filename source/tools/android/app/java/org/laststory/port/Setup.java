@@ -188,6 +188,7 @@ final class Setup {
      * loads): folders, the last log kept, the environment. Returns the
      * arguments of the game's program.
      */
+    static String told = "";                    // for a sign once the game is seen: about the graphics driver
     static String[] prepare(Context c, String test) throws Exception {
         File home = home(c), run = runDir(c, test), nand = new File(run, "nand");
         nand.mkdirs();
@@ -209,6 +210,7 @@ final class Setup {
         if (!new File(home, "settings.txt").exists()) new Settings(new File(home, "settings.txt")).write();
         mine.apply(args);
         vulkan(c);
+        told = Driver.prepare(c, mine);
         Slow.prepare(c, test, mine.yes("slowdown-recorder"));
         if (!test.isEmpty()) settings(new File(run, "settings.txt"), args);     // later ones win
         return args.toArray(new String[0]);

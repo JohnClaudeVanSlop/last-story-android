@@ -55,6 +55,7 @@ The game then starts by itself. All of this happens on your device, and nothing 
   - **Native** (new, still being tested): the game itself runs at 60 and responds sooner. It needs a fast device; the Retroid Pocket 6 can do it. *Adaptive* goes back to interpolated where a place is too heavy. Cutscenes stay at 30.
 - aim by moving the device, together with the stick (*Gyro Aiming* in the menu)
 - quick saves, next to the game's own saves
+- a graphics driver of your own, on Snapdragon devices (*Graphics*, *Graphics Driver*)
 - touch controls, or any controller you connect
 - a menu in the game's style, opened with *Back* or the wheel at the top
 - English, French, German, Spanish and Italian

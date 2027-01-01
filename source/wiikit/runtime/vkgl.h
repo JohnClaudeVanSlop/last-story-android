@@ -15,6 +15,9 @@ struct SDL_Window;
 // Finds a driver and a graphics chip that will do. False, and why, if there is
 // none: then OpenGL draws. Before the window, which is made for one or the other.
 bool vkgl_open(bool debug, std::string& why);
+// Android, WIIKIT_DRIVER: a driver file of the player's own (Adreno chips; port: libdriver.so). If it does not open, the
+// device's own driver is taken, and this says why ("" : none chosen, or it is in use).
+const std::string& vkgl_driver_fault();
 bool vkgl_bc1();                                        // the chip reads BC1 textures
 constexpr unsigned VKGL_BC1 = 0x83F0;                   // glTextureStorage2D's name for them (GL_COMPRESSED_RGB_S3TC_DXT1_EXT)
 bool vkgl_window(SDL_Window* win, std::string& why); // the window's surface
