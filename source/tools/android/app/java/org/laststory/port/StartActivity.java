@@ -17,7 +17,7 @@ import java.io.File;
  * status.txt in the app's folder says the same for the copying script.
  */
 public class StartActivity extends Activity {
-    private GameText text, again, speed, place, driver, licences;
+    private GameText text, again, speed, place, driver, packs, licences;
     private boolean dark;       // started by the script: lowest brightness, and nothing but black here
     private boolean checkOnly;  // only looks for the files (status.txt), does not start the game
 
@@ -79,6 +79,15 @@ public class StartActivity extends Activity {
             catch (android.content.ActivityNotFoundException e) { text.setText("This device has no page to choose a file with."); }
         });
         row.addView(driver);
+        packs = new GameText(this, 17, Look.TEXT, GameFont.CAPS);           // the Japanese voices and HD textures, out of a folder of the player's
+        packs.setPadding(pad / 2, pad / 3, pad / 2, pad / 3);
+        packs.setFocusable(true);
+        packs.setVisibility(View.GONE);
+        packs.setOnClickListener(v -> {
+            try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), Packs.FOLDER); }
+            catch (android.content.ActivityNotFoundException e) { text.setText("This device has no page to choose a folder with."); }
+        });
+        row.addView(packs);
         final ScrollView all = new ScrollView(this);
         all.setDefaultFocusHighlightEnabled(false);                 // (without a button the page itself is chosen: not to be shown in grey)
         licences = new GameText(this, 14, Look.TEXT, GameFont.PLAINLY);
@@ -140,6 +149,8 @@ public class StartActivity extends Activity {
             again.setVisibility(View.VISIBLE);
             licences.setVisibility(View.VISIBLE);
             speed();
+            packsWord();
+            packs.setVisibility(making ? View.GONE : View.VISIBLE);
             place.setVisibility(choice ? View.VISIBLE : View.GONE);
             if (choice) {
                 place.setText(card ? "Game files go to: SD card" : "Game files go to: device");
@@ -191,6 +202,54 @@ public class StartActivity extends Activity {
             else s.say("move-failed " + wrong.replace('\n', ' '), "The game's files could not be moved:\n\n" + wrong + "\n\nThey stay where they were, and the game works as before.");
         }, "move").start();
     }
+    // ---- the add-ons out of the folder that was chosen (Packs)
+    private static boolean adding;
+    private void addOns() {
+        runOnUiThread(() -> { getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); again.setVisibility(View.INVISIBLE); if (!adding) text.setText("Getting ready…"); });
+        synchronized (StartActivity.class) { if (adding) return; adding = true; }
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            StringBuilder wrong = new StringBuilder();
+            for (String kind; (kind = Packs.next(app)) != null; ) {
+                final String what = kind.equals(Packs.VOICES) ? "Putting in the Japanese voices" : "Putting in the HD textures", k = kind;
+                final int[] told = {-1};
+                try {
+                    Packs.make(app, new Settings(new File(Setup.home(app), "settings.txt")), kind, line -> {
+                        String[] w = line.split(" ");
+                        if (w.length != 3 || !w[0].equals(k) || !w[1].matches("\\d{1,15}") || !w[2].matches("[1-9]\\d{0,14}")) return;
+                        final int p = (int) (100 * Long.parseLong(w[1]) / Long.parseLong(w[2]));
+                        if (p <= told[0]) return;
+                        told[0] = p;
+                        Setup.write(new File(Setup.home(app), "status.txt"), k + " " + p + "\n");
+                        StartActivity s = shown;
+                        if (s != null) s.runOnUiThread(() -> s.text.setText(what + "\n\n" + p + " %\n\nThis can take ten minutes or more and happens once. Keep this page open. Your saves and the game's own files are not touched."));
+                    });
+                } catch (Exception e) { wrong.append(wrong.length() > 0 ? "\n\n" : "").append(kind.equals(Packs.VOICES) ? "The Japanese voices could not be put in: " : "The HD textures could not be put in: ").append(e.getMessage()); }
+            }
+            adding = false;
+            StartActivity s = shown;
+            if (s == null) return;
+            if (wrong.length() == 0) s.runOnUiThread(s::fresh);
+            else {
+                s.say("packs-failed " + wrong.toString().replace('\n', ' '), wrong + "\n\nThe game works as before, without them. You can choose the folder again in the game's menu: Add-Ons.");
+                s.runOnUiThread(() -> { s.again.setText("Start the game"); s.again.setOnClickListener(v -> s.fresh()); });
+            }
+        }, "add-ons").start();
+    }
+    /** On the page before the building: they can be chosen there already, and are put in after it. */
+    private void packsWord() {
+        StringBuilder b = new StringBuilder();
+        for (String k : Packs.KINDS) if (Packs.waits(this, k) || Packs.there(this, k)) b.append(b.length() > 0 ? ", " : "").append(k.equals(Packs.VOICES) ? "Japanese voices" : "HD textures");
+        packs.setText("Add-ons: " + (b.length() > 0 ? b : "none"));
+    }
+    private void packsTaken(android.net.Uri tree) {
+        final String before = text.getText().toString();
+        text.setText("Looking through the folder…");
+        new Thread(() -> {
+            final String said = Packs.choose(this, new Settings(new File(Setup.home(this), "settings.txt")), tree);
+            runOnUiThread(() -> { if (isDestroyed()) return; text.setText(making ? far : said + "\n\n" + before); packsWord(); });
+        }, "packs").start();
+    }
     private void noCard() {
         say("no-card", "The game's files are on an SD card, and that card is not in the device. Put it in, then check again.\n\nYour saves are on the device and are not touched.");
         if (Maker.kit(this)) runOnUiThread(() -> {
@@ -232,6 +291,7 @@ public class StartActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == Driver.FILE && result == RESULT_OK && data != null && data.getData() != null) { driverTaken(data.getData()); return; }
+        if (request == Packs.FOLDER) { if (result == RESULT_OK && data != null && data.getData() != null) packsTaken(data.getData()); return; }
         if (request != 1 || result != RESULT_OK || data == null || data.getData() == null) return;
         try { getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (SecurityException e) { android.util.Log.w("laststory", "not kept: " + e); }
         Setup.write(new File(Setup.home(this), COPY), data.getData() + "\n");
@@ -242,6 +302,7 @@ public class StartActivity extends Activity {
         again.setVisibility(View.INVISIBLE);
         licences.setVisibility(View.GONE);
         place.setVisibility(View.GONE);
+        packs.setVisibility(View.GONE);
         speed();
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (making) { text.setText(far); return; }
@@ -266,7 +327,7 @@ public class StartActivity extends Activity {
             if (wrong == null) s.runOnUiThread(s::fresh); else s.offer("It stopped: " + wrong + "\n\n", whole(app));
         }, "make").start();
     }
-    private void fresh() { speed.setVisibility(View.GONE); driver.setVisibility(View.GONE); place.setVisibility(View.GONE); again.setText("Check again"); again.setOnClickListener(v -> look()); look(); }
+    private void fresh() { speed.setVisibility(View.GONE); packs.setVisibility(View.GONE); driver.setVisibility(View.GONE); place.setVisibility(View.GONE); again.setText("Check again"); again.setOnClickListener(v -> look()); look(); }
     /** What Maker says, for the player. */
     static String inWords(String line) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)(?: MB)? of (\\d+)").matcher(line);
@@ -315,6 +376,7 @@ public class StartActivity extends Activity {
         if (!lacks.isEmpty()) warn += "Warning: this device's processor is older than what the app was built for. The game may close by itself, but you can try.\n\n";
         if (making) { runOnUiThread(this::goOn); return; }
         if (moving) { move(false); return; }                   // (only its page again)
+        if (adding) { addOns(); return; }
         if (Card.out(this)) { noCard(); return; }
         Setup.Check r = Setup.check(this);
         if (Maker.kit(this) && !(r.ok() && Maker.current(this))) {
@@ -347,6 +409,10 @@ public class StartActivity extends Activity {
         Card.tidy(this);                                       // (what an earlier move left in the old place)
         final boolean toCard = new Settings(new File(Setup.home(this), "settings.txt")).get("game-files").equals("card");
         if (test.isEmpty() && !checkOnly && toCard != Card.on(this) && (!toCard || Card.folder(this) != null)) { move(toCard); return; }
+        if (test.isEmpty() && !checkOnly) {
+            if (Packs.anyGoing(this)) { runOnUiThread(() -> text.setText("Making room…")); Packs.clear(this); }
+            if (Packs.next(this) != null) { addOns(); return; }
+        }
         Setup.write(new File(Setup.home(this), "status.txt"), "ready " + r.files + "\n");
         if (checkOnly) return;
         if (!test.isEmpty() && getPackageName().endsWith(".test") && getIntent().getStringExtra("driver") != null) {          // a script's trial: a .zip beside its settings, as if it was chosen

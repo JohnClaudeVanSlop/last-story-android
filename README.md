@@ -53,12 +53,25 @@ The game then starts by itself. All of this happens on your device, and nothing 
 - 60 FPS in two ways, under *Graphics*, *Frame Rate*:
   - **Interpolated** (the setting at first): the game runs at its own 30, and frames are added in between.
   - **Native** (new, still being tested): the game itself runs at 60 and responds sooner. It needs a fast device; the Retroid Pocket 6 can do it. *Adaptive* goes back to interpolated where a place is too heavy. Cutscenes stay at 30.
+- **widescreen** (new, *Graphics*, *Widescreen*, off at first): on a screen clearly wider than 16:9, as most phones have, you see more of the game at the sides instead of black bars. Only tested on a PC so far, never on a real phone, so please tell us how it looks.
+- **Japanese voices and HD textures** (new, *Add-Ons*): see below
 - aim by moving the device, together with the stick (*Gyro Aiming* in the menu)
 - quick saves, next to the game's own saves
 - a graphics driver of your own, on Snapdragon devices (*Graphics*, *Graphics Driver*)
 - touch controls, or any controller you connect
 - a menu in the game's style, opened with *Back* or the wheel at the top
 - English, French, German, Spanish and Italian
+
+### Japanese voices and HD textures
+
+Neither comes with the app. If you have one of these, the app can put it in:
+
+- the undub patch for this game (v1.2)
+- an HD texture pack made for Dolphin, in its version with DDS files
+
+Put the files you downloaded into a folder of their own, just as they are, and don't unpack them. Then open *Add-Ons* in the menu and choose that folder. The app finds what is in it and puts it in at the next start, once. The voices took about half a minute on a Retroid Pocket 6; the textures can take ten minutes or more. You need about 3 GB of free space for the voices and 11 GB for the textures, on the device or the SD card. Each can be turned on and off, and deleted again. Android doesn't let an app use the *Downloads* folder itself, so make a folder inside it.
+
+The voices were added this way on a Retroid Pocket 6 and worked, but were only played for a short time. The textures were only tried on a PC so far, in ten places. How fast a device has to be for the textures is not known yet.
 
 ## What doesn't work yet
 
@@ -75,7 +88,7 @@ Open an *Issue* here and tell us:
 
 - your device and its Android version
 - where in the game it happened, and what you saw
-- what *Frame Rate* was set to
+- what *Frame Rate* was set to, and whether *Widescreen*, *HD Textures* or *Japanese Voices* were on
 - a screenshot, if you can
 
 Please don't post game files.

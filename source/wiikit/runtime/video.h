@@ -135,6 +135,11 @@ struct GxShaderReg { char space; uint16_t addr; uint32_t value; };
 constexpr int GX_SHADER_REGS_MAX = 128;
 int gx_shader_regs(const uint32_t* bp, const uint32_t* xf, uint8_t vflags, GxShaderReg* out);
 constexpr int GX_SHADER_PACKED = 52;
+// The far end of a draw's depth range. Drawn where it is "not behind" what is there, without writing the depth: often on the very plane of
+// what is behind it (the dots of the Colour menu on their panel), and the console finds the same depth for both. Here the last bit may
+// differ: whole blocks of them were missing on the Adreno 740, triangles on an NVIDIA (1 Jan 2027). So such a draw comes nearer by a few
+// of the console's 2^24 steps; two were enough on both. WIIKIT_ZNEAR=N: another number, 0 none (tests).
+float gx_depth_far(uint32_t zmode);
 void gx_shader_pack(const uint32_t* bp, uint8_t vflags, uint32_t* g);      // the registers as the general effect reads them
 void gx_shader_general(std::string& vs, std::string& fs);
 
@@ -162,6 +167,16 @@ struct VideoCopy { uint32_t addr; int w, h; std::vector<uint8_t> rgba; };
 struct VideoCopies { std::vector<VideoCopy> all; std::mutex mx; std::condition_variable cv; bool ready = false; };
 bool video_copies_ask(const std::shared_ptr<VideoCopies>& c);
 void video_copies_wait(VideoCopies& c, bool game);       // game: on a thread of the game's, which takes interrupts meanwhile
+
+// WIIKIT_WIDE=20:9 (or 2.2222), a trial: the picture is that wide; 0 = as the console has it. The port tells the game's camera.
+float video_wide();
+// With it: the scales (x, y) of the flat view a light has of the figures, for their shadows; what is drawn with them is no sign and keeps its shape.
+void video_light_view(float x, float y);
+void video_set_wide(float w);                // tests: another shape from the next frame on (the screen's own stays)
+// Tests: this written into the game's commands (as VIDEO_BELOW_MARK is): the next picture for the screen goes to DIR/NUMBER.png, and what was moved to an
+// edge in it to DIR/NUMBER.txt (left, top, right, bottom as 16:9 has it, then left and right where it went; 0..1).
+constexpr uint32_t VIDEO_SHOT_MARK = 0x7D;
+void video_shots(const std::string& dir);
 
 struct VideoOptions {
     bool enabled = true;
@@ -202,6 +217,9 @@ void video_set_menu(bool (*menu)());
 // writes it into the game's commands, as long as video_below() says so; with no screen there, everything is on top as ever.
 // + 16: a hint about a button (seek, and what A does now), for video_prompts.
 constexpr uint32_t VIDEO_BELOW_MARK = 0x7E;
+// With WIIKIT_WIDE, in the same mark: this stands at the left or the right edge of the wider picture, not where 16:9 had it. APART: a thing as
+// with + 8: what it draws in the picture's place stays as 16:9 has it, and only what comes after the second copy goes to the edge.
+enum { VIDEO_EDGE_LEFT = 32, VIDEO_EDGE_RIGHT = 64, VIDEO_EDGE_APART = 128 };
 // With a controller on the touch screen (video_touch): bit 8 while the game shows its hint for seeking, which is then left out of the
 // picture; the lower bits: the field of the game's action pictures it shows (columns 0 to 3, then rows) + 1, or 0.
 uint32_t video_prompts();

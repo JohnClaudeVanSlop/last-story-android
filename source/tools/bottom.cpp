@@ -17,8 +17,9 @@ std::unordered_map<uint32_t, uint8_t> part_of;         // queued things that go 
 std::mutex mx;
 const bool tell = std::getenv("TLS_BELOWLOG") != nullptr;  // every panel met, once, and who made it
 
-int which(PPCContext& c) {
-    uint32_t panel = 0, layout = 0;
+bool hint = false;                                      // the friends' layout, used for BACK and SKIP in the command view: another caller; what is shot next, or (not this caller) a line that is spoken
+int which(PPCContext& c, uint32_t& layout) {
+    uint32_t panel = 0; layout = 0;
     if (const uint32_t o = ld32(c.r[13] - 0x6588); in_ram(o)) panel = ld32(o + 0x1A8);
     if (in_ram(panel)) if (const uint32_t l = ld32(panel + 0xDC); in_ram(l)) layout = ld32(l + 4);
     uint32_t from[12] = {c.lr};
@@ -44,6 +45,7 @@ int which(PPCContext& c) {
             }
         }
     }
+    hint = false; if (layout == 0xEFA9133E || layout == 0xCE050087) for (int i = 0; i < n; ++i) hint |= from[i] == 0x801F45C0u;
     switch (layout) {
     case 0xA49687B1: case 0xB792F16D: case 0xEFA9133E: case 0xB9F0F45B: case 0x3DB0D2E2: return PARTY;     // himself, his lives, the friends, theirs, what they cast
     case 0x00C60E8A: case 0x2EB4A43E: return PROMPT;       // "SEEK" and its cross; the hints with a button: seek, and what A does now
@@ -57,13 +59,28 @@ int which(PPCContext& c) {
     if (map) return MAP;
     return TOP;
 }
+// WIIKIT_WIDE: what stands at a side of the 16:9 picture goes to the side of the wider one: the party left, the boss's name and bar and the small map right
+int edge(int p, uint32_t layout) {
+    static const bool off = std::getenv("WIIKIT_WIDEEDGE") && *std::getenv("WIIKIT_WIDEEDGE") == '0';
+    if (off) return 0;
+    static const char* tried = std::getenv("TLS_WIDETRY");      // tests: this layout to the left
+    if (tried && layout == std::strtoul(tried, nullptr, 16)) return VIDEO_EDGE_LEFT;
+    if (p == PARTY) return hint ? 0 : VIDEO_EDGE_LEFT;
+    if (layout == 0x1E815E8F) return VIDEO_EDGE_LEFT;      // the splinters of what a friend was casting when it is broken off: they fly from the bar
+    if (layout == 0xCE050087) return hint ? VIDEO_EDGE_LEFT : 0;      // what is shot or cast next, on a band that comes in from the left edge; the subtitles have the same layout
+    if (p == SMALL_GROUND) return VIDEO_EDGE_RIGHT | VIDEO_EDGE_APART;
+    return p == MAP || layout == 0x3971CF55 || layout == 0x919A1CD5 ? VIDEO_EDGE_RIGHT : 0;
+}
 PPCFunc o_queue;
 void queue(PPCContext& c) {
-    const bool on = video_below() || video_touched();
+    const bool wide = video_wide() > 0, on = video_below() || video_touched() || wide;
     if (on || !part_of.empty()) {
         std::lock_guard<std::mutex> lk(mx);
-        int p = on ? which(c) : TOP;
+        uint32_t layout = 0;
+        int p = on ? which(c, layout) : TOP;
+        const int side = wide ? edge(p, layout) : 0;
         if (p == PROMPT ? !video_touched() : !video_below()) p = TOP;
+        p |= side;
         if (p) part_of[c.r[4]] = (uint8_t)p; else part_of.erase(c.r[4]);
     }
     o_queue(c);

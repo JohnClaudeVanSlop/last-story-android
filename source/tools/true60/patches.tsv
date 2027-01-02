@@ -1498,10 +1498,12 @@
 8051D620	half	C: read: the same, 5 steps
 8051D6B0	half	C: read: the same
 80521658	len	C: read: a view on a spring: its way of a step
-8039C2C4	again	C: read: the event scripts' "variable plus so much": the ones that do it at every step count time (the hint in the city came after half the time)
-8039C2B4	again	C: read: the same with the second kind of variable, the one that is kept
-805B1C68	again	C: read: the same in the figures' own scripts
-805B1C50	again	C: read: the same command in the figures' own scripts
+8039C7F0	asks	C: read: the event scripts ask whether a variable is N: a counted one is N for two steps, and what follows was done twice (the talk at the ball, 2 Jan)
+8039C8EC	asked	C: read: its answer
+8039C2C4	again:c.r[31]	C: read: the event scripts' "variable plus so much": the ones that do it at every step count time (the hint in the city came after half the time)
+8039C2B4	again:c.r[31]	C: read: the same with the second kind of variable, the one that is kept
+805B1C68	again:ld8(c.r[31]+0xA)	C: read: the same in the figures' own scripts
+805B1C50	again:ld8(c.r[31]+0xA)	C: read: the same command in the figures' own scripts
 801B3C0C	holdv:29	C: read: a figure that is stuck: the place it is shaken to by chance, a new one a step
 804F5FF4	amountc	C: read: a mark of the menus (1 of 3): on for 150 steps, then off
 804F602C	amountc	C: read: the same (2)
@@ -1854,3 +1856,12 @@
 8027158C	amounth	C: the same turn in a sister class
 80373BC0	amountc	C: read (1 Jan): the last 90 steps run back, 3 a step: lasted half as long
 80373DF0	amount	C: the same: and forth again, 1 a step
+8019398C	half	C: Zael on a large enemy (RIDE): the way up and down, a stored part a step
+80193990	half	C: Zael on a large enemy (RIDE): the way up and down, a stored part a step
+80193998	half	C: Zael on a large enemy (RIDE): the way up and down, a stored part a step
+8019399C	half	C: Zael on a large enemy (RIDE): the way up and down, a stored part a step
+80193A38	half	C: Zael on a large enemy (RIDE): the way up and down, a stored part a step
+80193A3C	half	C: Zael on a large enemy (RIDE): the way up and down, a stored part a step
+80193A44	half	C: Zael on a large enemy (RIDE): the way up and down, a stored part a step
+80193A48	half	C: Zael on a large enemy (RIDE): the way up and down, a stored part a step
+80193A80	onceB	C: RIDE: the blow at picture 55, done once

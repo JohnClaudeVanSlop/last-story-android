@@ -139,6 +139,7 @@ int main(int argc, char** argv) {
     if (vo.keys.empty()) vo.keys = root + "/../keys.txt";
     vo.shader_cache = std::getenv("WIIKIT_SHADERCACHE") ? std::getenv("WIIKIT_SHADERCACHE") : root + "/../shadercache";
     vo.shader_list = root + "/../shaderlist.txt";
+    if (const char* o = std::getenv("WIIKIT_OVER"); o && *o) disc_over(o, !std::getenv("WIIKIT_OVER_USE") || std::getenv("WIIKIT_OVER_USE")[0] != '0');
     const bool gamecube = disc_open(root.c_str()) && disc_is_gamecube();
     if (!gamecube) vo.widescreen = sysconf_prepare(nand.c_str(), so);
     uint32_t entry = boot_disc(root.c_str(), g_sysconf_eurgb60);

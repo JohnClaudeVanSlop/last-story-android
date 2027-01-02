@@ -55,7 +55,8 @@ if ($Kit) { Remove-Item "$w\assets\files.txt"; Copy-Item "$b\fonts\font_japanese
     Invoke-Tool 'notices' { & "$root\tools-local\msys64\clang64\bin\python.exe" "$PSScriptRoot\phone\notices.py" "$b\phonekit\deb" "$root\tools-local\sdl3-android\share\licenses\SDL3\LICENSE.txt" "$w\assets\notices.txt" } }                 # it lists the game's files: the device makes its own from the disc copy
 Copy-Item "$b\vkpack\shaders.spv", "$root\port\tools\pipelines.txt" "$w\assets"
 Invoke-Tool 'aapt2 compile' { & "$bt\aapt2.exe" compile --dir "$app\res" -o "$w\res.zip" }
-$mf = [IO.File]::ReadAllText("$app\AndroidManifest.xml"); if ($Kit) { $mf = $mf.Replace('extractNativeLibs="false"', 'extractNativeLibs="true"') }      # programs can only be run from there
+$Small = if (!$Kit -and !$AppDir) { "$b\phonekit\undub" }           # Python alone, for the undub patch (kitundub.py)
+$mf = [IO.File]::ReadAllText("$app\AndroidManifest.xml"); if ($Kit -or $Small) { $mf = $mf.Replace('extractNativeLibs="false"', 'extractNativeLibs="true"') }      # programs can only be run from there
 $Friends = 'io.github.johnclaudevanslop.laststory'; [IO.File]::WriteAllText("$w\AndroidManifest.xml", $mf); $as = if ($Kit) { @('--rename-manifest-package', $Friends, '--version-name', $num) } else { @('--version-name', $name) }
 Invoke-Tool 'aapt2 link' { & "$bt\aapt2.exe" link -o "$w\base.apk" -I $jar --manifest "$w\AndroidManifest.xml" --version-code $Version @as -A "$w\assets" "$w\res.zip" }
 $tm = $mf.Replace('android:label="@string/app_name"', 'android:label="Last Story TEST"'); $tr = @("$w\res.zip")
@@ -76,12 +77,13 @@ Invoke-Tool 'd8' { & "$bt\d8.bat" --release --min-api 33 --lib $jar --output "$w
 
 # the libraries, without their debug names (the full one stays in build\android-arm64 for reading crash reports)
 $strip = Get-ChildItem "$sdk\ndk\28.2.13676358\toolchains\llvm\prebuilt\*\bin\llvm-strip.exe" | Select-Object -First 1
-$drv = @(if (!$AppDir) { 'libdriver.so', 'libhook_impl.so', 'libmain_hook.so' })       # a graphics driver of the player's own (driver/README.md); an older version's Java has no use for it
+$drv = @(if (Test-Path "$app\java\org\laststory\port\Driver.java") { 'libdriver.so', 'libhook_impl.so', 'libmain_hook.so' })       # a graphics driver of the player's own (driver/README.md); an older version's Java has no use for it
 foreach ($l in @("$b\$LibDir\libmain.so", "$sdl\lib\arm64-v8a\libSDL3.so") + @($drv | ForEach-Object { "$b\$LibDir\$_" })) {
     Invoke-Tool 'strip' { & $strip.FullName --strip-unneeded -o "$w\lib\arm64-v8a\$(Split-Path $l -Leaf)" $l }
 }
 
 if ($Kit) { Copy-Item "$Kit\libkit_*.so" "$w\lib\arm64-v8a" }
+if ($Small) { Copy-Item "$Small\libkit_python.so" "$w\lib\arm64-v8a" }
 if ($Beside) { Invoke-Tool 'strip' { & $strip.FullName --strip-unneeded -o "$w\lib\arm64-v8a\libolder.so" $Beside } }
 
 # added uncompressed: Android maps them straight from the app
@@ -90,7 +92,8 @@ Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::Open($base, 'Update')
 try {
     $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$w\dex\classes.dex", 'classes.dex', 'Optimal')
-    foreach ($l in @('libSDL3.so', 'libmain.so') + $drv + @(if ($Beside) { 'libolder.so' }) + @(if ($Kit) { 'libkit_clang.so', 'libkit_lld.so', 'libkit_python.so' })) { $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$w\lib\arm64-v8a\$l", "lib/arm64-v8a/$l", 'NoCompression') }
+    foreach ($l in @('libSDL3.so', 'libmain.so') + $drv + @(if ($Beside) { 'libolder.so' }) + @(if ($Kit) { 'libkit_clang.so', 'libkit_lld.so', 'libkit_python.so' }) + @(if ($Small) { 'libkit_python.so' })) { $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$w\lib\arm64-v8a\$l", "lib/arm64-v8a/$l", 'NoCompression') }
+    if ($Small) { $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$Small\kit-undub.zip", 'assets/kit-undub.zip', 'NoCompression') }
     if ($Kit) { $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$Kit\kit.zip", 'assets/kit.zip', 'NoCompression'); $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$Kit\kit-stamp.txt", 'assets/kit-stamp.txt') }
 } finally { $zip.Dispose() }
 Invoke-Tool 'zipalign' { & "$bt\zipalign.exe" -f -P 16 4 $base "$w\aligned.apk" }

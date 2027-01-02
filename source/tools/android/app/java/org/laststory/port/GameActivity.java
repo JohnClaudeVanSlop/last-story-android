@@ -39,7 +39,6 @@ public class GameActivity extends SDLActivity {
         new Thread(() -> GameFont.load(Card.place(this))).start();
         display();
         slow.start();
-        spots.begin(dark && !menus);
         below.begin();
         getSystemService(android.hardware.input.InputManager.class).registerInputDeviceListener(plugged, later);
         touchLook();
@@ -128,13 +127,6 @@ public class GameActivity extends SDLActivity {
     /** Empty: no such file, or not one this version can read. */
     static native String snapInfo(String path);
 
-    /** A test spot (Spots.java, spots.cpp): the present state into own, then the spot, with the save folder nand; snapTold hears of it. */
-    static native boolean spotStart(String state, String own, String nand, String dir, String info, int play, int heavy);
-    static native void spotFailed();
-    static native void spotGo();
-    static native void spotStop();
-    static native boolean spotBack(String own, String nand);
-
     final Below below = new Below(this);
     boolean dark() { return dark; }
     String test() { return test; }
@@ -145,12 +137,7 @@ public class GameActivity extends SDLActivity {
 
     // ---- quick saves and critical moments
     final Saves saves = new Saves(this);
-    public void snapTold(String kind, String path, boolean ok, String why) { if (!spots.told(kind, path, ok, why)) saves.told(kind, path, ok, why); }
-
-    // ---- test spots; these two on threads of the game's program
-    final Spots spots = new Spots(this);
-    public void spotCount() { spots.count(); }
-    public void spotEnded(String dir, String facts) { spots.ended(dir, facts); }
+    public void snapTold(String kind, String path, boolean ok, String why) { saves.told(kind, path, ok, why); }
 
     // ---- the slowdown recorder (Slow.java); the first three from its own thread in the game's program
     final Slow slow = new Slow(this);
@@ -263,7 +250,6 @@ public class GameActivity extends SDLActivity {
     /** A button of the port's own (settings: buttons); on the game's drawing thread, so nothing slow here. */
     public void pressed(String what) {
         Log.i("laststory", "pressed: " + what);
-        if (spots.running() && !what.equals("report")) { sign("Not during a test spot."); return; }
         Runnable r = what.equals("report") ? this::report : what.equals("quicksave") ? saves::quickSave : what.equals("quickload") ? saves::quickLoad
             : what.equals("critical") ? saves::criticalMoment : null;
         if (r != null) new Thread(r).start();
@@ -302,9 +288,7 @@ public class GameActivity extends SDLActivity {
         slow.still(true);
         touchLook();
         gyroLook();
-        if (spots.wants()) {
-            if (dark && !menus) spots.answer(false); else show(() -> spots.question(dark, dimAfter, offAfter));
-        } else for (boolean moved = false; ; moved = true) {
+        for (boolean moved = false; ; moved = true) {
             final boolean again = moved;
             m[0] = null;
             show(() -> m[0] = new Menu(this, settings, dark, dimAfter, offAfter, again));
@@ -392,8 +376,25 @@ public class GameActivity extends SDLActivity {
         try { startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"), Driver.FILE); }
         catch (android.content.ActivityNotFoundException e) { then.accept("This device has no page to choose a file with."); }
     }
+    private java.util.function.Consumer<String> packsChosen;
+    /** The folder page for the add-ons; then: what to tell the player. */
+    void choosePacks(java.util.function.Consumer<String> then) {
+        packsChosen = then;
+        try { startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE), Packs.FOLDER); }
+        catch (android.content.ActivityNotFoundException e) { then.accept(Words.of("This device has no page to choose a folder with.")); }
+    }
     @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == Packs.FOLDER) {
+            if (result != RESULT_OK || data == null || data.getData() == null || settings == null) return;
+            final java.util.function.Consumer<String> say = packsChosen;
+            sign(10_000, "Looking through the folder…");
+            new Thread(() -> {
+                final String s = Packs.choose(this, settings, data.getData());
+                runOnUiThread(() -> { if (sign != null) sign.setVisibility(android.view.View.GONE); if (say != null && !isDestroyed()) say.accept(s); });
+            }, "packs").start();
+            return;
+        }
         final java.util.function.Consumer<String> then = driverTaken;
         if (request != Driver.FILE || result != RESULT_OK || data == null || data.getData() == null) return;
         new Thread(() -> {

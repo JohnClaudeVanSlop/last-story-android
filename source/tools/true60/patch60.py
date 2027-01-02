@@ -15,6 +15,9 @@ true60/patches.tsv: ADDRESS <tab> KIND <tab> why
   ray     a call that asks how far a way (three numbers at register 6) is free: the way x the length
   vadd:N  a call that adds a stored speed to a place (sum at register 3, the place at register N): the way x the length
   again   the call that sets one of the scripts' variables: raised by a few at every step, it is raised at whole steps only (t60_again, tls.cpp)
+  again:OP the same, where OP says which of the commands it is (1 adds, 2 takes away): a number simply put into the variable is no counting
+  asks    the scripts' question "is variable N equal to V" begins: what is asked is kept for 'asked'
+  asked   its answer: a variable that counts time stands at each number for two steps, and is equal to it only on the first (t60_asked, tls.cpp)
   holdv:N a call that writes a place by chance (three numbers at register 3): the step between gets the one of the whole step before it, kept for the object in register N
   keep    a factor per step (the constant loaded here) becomes k^length
   keepc   the same, for the second number of this product
@@ -95,6 +98,9 @@ for name in sorted(os.listdir(SRC)):
             elif kind == "nth": new = re.sub(r"b = (c\.f\[\d+\]);", r"b = t60_nth(\1);", l, count=1)
             elif kind.startswith("vadd:"): new = re.sub(r"(f_[0-9A-F]{8}\(g\);)", rf"{{ t60_vadd v_(c.r[3], c.r[{kind[5:]}]); \1 }}", l, count=1)
             elif kind == "again": new = re.sub(r"(f_([0-9A-F]{8})\(g\);)", lambda r: f"{{ bool t60_again(uint32_t, uint32_t, uint32_t, bool); if (!t60_again(g.r[3], g.r[4], g.r[5], {str(r[2] == '80370320').lower()})) {r[1]} }}", l, count=1)
+            elif kind.startswith("again:"): new = re.sub(r"(f_([0-9A-F]{8})\(g\);)", lambda r: f"{{ bool t60_again(uint32_t, uint32_t, uint32_t, bool); void t60_put(uint32_t, uint32_t, uint32_t, bool); const uint32_t op_ = {kind[6:]}, k_ = {int(r[2] == '80370320')}; if ((op_ != 1 && op_ != 2) || !t60_again(g.r[3], g.r[4], g.r[5], k_)) {{ t60_put(g.r[4], g.r[5], op_, k_); {r[1]} }} }}", l, count=1)
+            elif kind == "asks": new = "    { void t60_asks(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t); t60_asks(c.r[3], c.r[4], c.r[5], c.r[6], c.r[7], c.r[8], (uint32_t)c.lr); }" + l
+            elif kind == "asked": new = re.sub(r"  // " + a, "  { uint32_t t60_asked(uint32_t); c.r[0] = t60_asked(c.r[0]); }  // " + a, l, count=1)
             elif kind == "ray": new = re.sub(r"^(\s*)\{ c\.lr = ", r"\1t60_vec(c.r[6]); { c.lr = ", l, count=1)
             elif kind.startswith("holdv:"): new = re.sub(r"(f_[0-9A-F]{8}\(g\);)", rf"{{ void t60_holdv(uint32_t, uint32_t, uint32_t); const uint32_t p_ = g.r[3]; \1 t60_holdv(0x{a}u, c.r[{kind[6:]}], p_); }}", l, count=1)
             elif kind == "every2": new = re.sub(r"(f_[0-9A-F]{8}\(g\);)", r"if (g_t60_tick) \1", l, count=1)      # only the call itself: the registers are handed over and taken back all the same, the next call counts on it (30 Dec: the sound loader read to a wrong place)

@@ -95,6 +95,7 @@ void gx_submit_pending();                         // after a burst, outside g_hw
 // game that reads the copy on the CPU (the renderer otherwise keeps copies
 // on the host GPU only). False if no copy was made to addr (physical).
 bool gx_copy_to_ram(uint32_t addr);
+int gx_gone(uint32_t addr, uint32_t end);          // the game freed this memory, or got it anew: a snapshot has no picture there (how many it forgot)
 void gx_draw_done_reached();                      // the renderer: the game's draw-done point is drawn
 void hw_run_locked(const std::function<void()>& fn);   // run fn holding the hardware lock
 void hw_run_unlocked(const std::function<void()>& fn); // for a wait in the middle of an access (a question to the player): the renderer may need the lock

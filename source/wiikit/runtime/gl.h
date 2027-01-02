@@ -21,7 +21,7 @@
     X(PFNGLCLEARDEPTHPROC, glClearDepth)                                                            \
     X(PFNGLCOLORMASKPROC, glColorMask)                                                              \
     X(PFNGLDEPTHMASKPROC, glDepthMask)                                                              \
-    X(PFNGLDEPTHFUNCPROC, glDepthFunc)                                                              \
+    X(PFNGLDEPTHFUNCPROC, glDepthFunc) X(PFNGLDEPTHRANGEFPROC, glDepthRangef)                       \
     X(PFNGLBLENDFUNCSEPARATEPROC, glBlendFuncSeparate)                                              \
     X(PFNGLBLENDEQUATIONPROC, glBlendEquation)                                                      \
     X(PFNGLLOGICOPPROC, glLogicOp)                                                                  \

@@ -31,6 +31,7 @@
 #include <condition_variable>
 #include <thread>
 #include "gxtex.h"
+#include "hdtex.h"
 #include "video.h"
 #include "snap.h"
 #include <algorithm>
@@ -41,6 +42,7 @@
 #include <cstring>
 #include <set>
 #include <unordered_map>
+#include <map>
 #include <vector>
 
 namespace {
@@ -374,7 +376,7 @@ struct TexKeyHash {
         return (size_t)(k.addr * 0x9E3779B1u ^ k.shape * 0x85EBCA77u ^ k.levels ^ k.tlut);
     }
 };
-struct TexEntry { uint32_t id; uint64_t hash; uint32_t gen; uint32_t used = 0, bytes = 0; };    // used: the frame it was last bound in
+struct TexEntry { uint32_t id; uint64_t hash; uint32_t gen; uint32_t used = 0, bytes = 0, ups = 0; };    // used: the frame it was last bound in
 std::unordered_map<TexKey, TexEntry, TexKeyHash> tcache;
 uint32_t tex_next_id = 1, tex_gen = 1;
 uint8_t tex_dirty = 0xFF;                          // maps whose binding must be looked at again
@@ -388,6 +390,10 @@ struct { uint64_t sums, room, pixels, bytes; int n; } tex_new{};                
 // gen, good: as a texture's, its bytes are looked at again only after GXInvalidateTexAll
 struct CopyRec { size_t size; uint64_t hash; uint32_t fmt; int w, h; uint32_t gen; bool good; uint64_t made = 0; };   // made: the later, the higher
 std::unordered_map<uint32_t, CopyRec> copies;      // EFB copies to texture, by address
+// The copies whose memory is still the picture's: until the game frees it or hands it out again (gx_gone). The hash alone does not tell:
+// the heap writes its links into a freed block, and they can be what stood there before the picture came.
+std::mutex alive_mx;
+std::map<uint32_t, uint32_t> alive;                // start, end
 
 // texture format an EFB copy format produces in RAM (for its size)
 uint32_t copy_tex_fmt(uint32_t cf) {
@@ -509,6 +515,14 @@ void bind_map(int m) {
             char name[512];
             std::snprintf(name, sizeof name, "%s/tex_%04d_%08X_f%u_%dx%d.png", dump, dumped++, addr, fmt, w, h);
             write_png(name, w, h, first);
+        }
+        ++e.ups;
+        if (hdtex_on() || hdtex_making()) {
+            const size_t first_level = gxtex_size(fmt, w, h);
+            const int entries = pal ? gxtex_ci_entries(fmt) : 0;
+            const bool mips = (mode0 >> 5 & 3) != 0;
+            if (hdtex_on()) hdtex_note(e.id, e.ups, fmt, w, h, mips, src, first_level, pal, entries);
+            if (hdtex_making() && !packed) hdtex_make(fmt, w, h, mips, src, first_level, pal, entries, first);
         }
         map_bound[m] = e.id;
     } else if (map_bound[m] != e.id) {
@@ -1099,6 +1113,7 @@ void efb_copy(uint32_t v) {
     uint32_t tpf = v >> 3 & 15, real = tpf / 2 + (tpf & 1) * 8;
     size_t size = gxtex_size(copy_tex_fmt(real), w, h);
     if (mem_ok(dest, size)) copies[dest] = CopyRec{size, hash_mem(host(virt(dest)), size), copy_tex_fmt(real), w, h, tex_gen, true, st.copies};
+    { std::lock_guard<std::mutex> lk(alive_mx); alive[dest] = dest + (uint32_t)size; }
     tex_dirty = 0xFF;
 }
 
@@ -1550,13 +1565,17 @@ bool gx_snap_ready(std::string& why) {
 std::function<void(std::vector<SnapCopy>&)> gx_snap_ask(bool game) {
     struct One { uint32_t addr; CopyRec c; };
     std::vector<One> all;
+    static const bool any = std::getenv("WIIKIT_SNAPGONE") != nullptr;        // tests: those of freed memory too, as before
     hw_run_locked([&] {
+        std::lock_guard<std::mutex> lk(alive_mx);
         for (auto& [addr, c] : copies)
-            if (c.fmt <= 6 && mem_ok(addr, c.size) && hash_mem(host(virt(addr)), c.size) == c.hash) all.push_back({addr, c});
+            if ((any || alive.count(addr)) && c.fmt <= 6 && mem_ok(addr, c.size) && hash_mem(host(virt(addr)), c.size) == c.hash) all.push_back({addr, c});
         if (!rec.empty()) submit_pending = true;
     });
     submit_record(false);
     std::sort(all.begin(), all.end(), [](const One& a, const One& b) { return a.c.made < b.c.made; });
+    static const bool say = std::getenv("WIIKIT_SNAPTELL") != nullptr;          // tests: which pictures go into the memory
+    if (say) for (const One& o : all) rt_log("snap: picture %08X..%08X, %dx%d, format %u, copy %llu of %llu", virt(o.addr), virt(o.addr) + (uint32_t)o.c.size, o.c.w, o.c.h, (unsigned)o.c.fmt, (unsigned long long)o.c.made, (unsigned long long)st.copies);
     auto read = std::make_shared<VideoCopies>();
     for (const One& o : all) read->all.push_back({o.addr, o.c.w, o.c.h, {}});
     if (!video_copies_ask(read)) return [](std::vector<SnapCopy>&) {};
@@ -1570,6 +1589,18 @@ std::function<void(std::vector<SnapCopy>&)> gx_snap_ask(bool game) {
     };
 }
 void gx_snap_copies(std::vector<SnapCopy>& out) { gx_snap_ask(true)(out); }
+// The game has freed the memory at a, or got it from its heap: what was copied there before is no more. end 0: not known, then it
+// is the copies that lie one right behind the other from there (a picture and its smaller ones).
+int gx_gone(uint32_t a, uint32_t end) {
+    a &= 0x1FFFFFFF;
+    end &= 0x1FFFFFFF;
+    std::lock_guard<std::mutex> lk(alive_mx);
+    int n = 0;
+    auto it = alive.lower_bound(a);
+    if (it != alive.begin() && std::prev(it)->second > a) --it;
+    for (uint32_t to = a; it != alive.end() && (end ? it->first < end : it->first <= to); ++n) { to = std::max(to, it->second); it = alive.erase(it); }
+    return n;
+}
 // the lock is held; the renderer gets the whole state anew
 void gx_snap(Snap& s) {
     // A picture handed over and not finished yet: its end would come after the snapshot, and the game loaded from it would wait for
@@ -1594,6 +1625,7 @@ void gx_snap(Snap& s) {
     fmt_stale = tex_dirty = 0xFF;
     ++tex_gen;                                     // every texture's bytes are looked at again
     copies.clear();                                // their pictures are in RAM now
+    { std::lock_guard<std::mutex> lk(alive_mx); alive.clear(); }
     std::memset(map_bound, 0, sizeof map_bound);
     std::memset(map_entry, 0, sizeof map_entry);
     for (auto& [k, r] : runs) if (r.data) run_drop(r);

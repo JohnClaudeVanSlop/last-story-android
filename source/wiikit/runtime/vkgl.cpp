@@ -378,7 +378,8 @@ constexpr VkAccessFlags2 SAMPLED = VK_ACCESS_2_SHADER_SAMPLED_READ_BIT;
 constexpr VkImageLayout READ = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
 // ---- textures and framebuffers, by gl.h's names ------------------------------------------------------
-constexpr VkFormat RGBA = VK_FORMAT_R8G8B8A8_UNORM, SMALL = VK_FORMAT_R5G6B5_UNORM_PACK16, DEPTH = VK_FORMAT_D32_SFLOAT, BC1 = VK_FORMAT_BC1_RGB_UNORM_BLOCK;
+constexpr VkFormat RGBA = VK_FORMAT_R8G8B8A8_UNORM, SMALL = VK_FORMAT_R5G6B5_UNORM_PACK16, DEPTH = VK_FORMAT_D32_SFLOAT, BC1 = VK_FORMAT_BC1_RGB_UNORM_BLOCK,
+                   BC1A = VK_FORMAT_BC1_RGBA_UNORM_BLOCK, BC2 = VK_FORMAT_BC2_UNORM_BLOCK, BC3 = VK_FORMAT_BC3_UNORM_BLOCK, BC7 = VK_FORMAT_BC7_UNORM_BLOCK;
 constexpr VkImageUsageFlags USE_TEXTURE = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 constexpr VkImageUsageFlags USE_TARGET = USE_TEXTURE | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, USE_DEPTH = USE_TEXTURE | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 struct Tex {                                             // the image comes with its first use: only then is it known what for
@@ -1744,7 +1745,8 @@ void APIENTRY f_CreateTextures(GLenum, GLsizei n, GLuint* out) {
 void APIENTRY f_TextureStorage2D(GLuint name, GLsizei levels, GLenum format, GLsizei w, GLsizei h) {
     Tex& t = tex_of(name);
     t.w = w; t.h = h; t.levels = levels;
-    t.f = format == GL_DEPTH_COMPONENT32F ? DEPTH : format == GL_RGB565 && small_ok ? SMALL : format == VKGL_BC1 && has_bc ? BC1 : RGBA;
+    t.f = format == GL_DEPTH_COMPONENT32F ? DEPTH : format == GL_RGB565 && small_ok ? SMALL : !has_bc ? RGBA : format == VKGL_BC1 ? BC1 :
+          format == VKGL_BC1A ? BC1A : format == VKGL_BC2 ? BC2 : format == VKGL_BC3 ? BC3 : format == VKGL_BC7 ? BC7 : RGBA;
 }
 void APIENTRY f_DeleteTextures(GLsizei n, const GLuint* names) {
     for (GLsizei i = 0; i < n; ++i) {
@@ -1769,7 +1771,8 @@ void level_up(GLuint name, int level, int w, int h, const void* px, VkBuffer fro
     Img& im = ready(t, USE_TEXTURE);
     if (timed) sent_up.images += ms_since(t0);
     const auto t1 = timed ? Clock::now() : t0;
-    const size_t n = t.f == BC1 ? (size_t)((w + 3) / 4) * (size_t)((h + 3) / 4) * 8 : (size_t)w * (size_t)h * 4;
+    const size_t unit = t.f == BC1 || t.f == BC1A ? 8 : t.f == BC2 || t.f == BC3 || t.f == BC7 ? 16 : 0;
+    const size_t n = unit ? (size_t)((w + 3) / 4) * (size_t)((h + 3) / 4) * unit : (size_t)w * (size_t)h * 4;
     if (px) {
         Buf& b = s.data.room(n, 16, at);
         std::memcpy(b.p + at, px, n);
@@ -2587,7 +2590,7 @@ void vkgl_draw(const VkglDraw& d) {
     if (general_way == 2 || (general_way && !pipe->second.p.load(std::memory_order_relaxed))) [[unlikely]] q.general = pipe_general(key, q.packed);
     q.uni = uni_set; q.tex = tex_set; q.mat = mat_set; q.at[0] = uni_at[0]; q.at[1] = uni_at[1]; q.mat_at = mat_at;
     q.vtx = vb;
-    q.view = {d.view[0], d.view[1], d.view[2], d.view[3], 0, 1};
+    q.view = {d.view[0], d.view[1], d.view[2], d.view[3], 0, gx_depth_far(zm)};
     q.cut = {{d.cut[0], d.cut[1]}, {parts_on & 4 ? 1u : (uint32_t)d.cut[2], parts_on & 4 ? 1u : (uint32_t)d.cut[3]}};
     q.cull = tri && cull ? (cull == 1 ? (int)VK_CULL_MODE_BACK_BIT : (int)VK_CULL_MODE_FRONT_BIT) : 0;
     // "always" and nothing written: no test

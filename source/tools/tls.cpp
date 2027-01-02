@@ -4,7 +4,6 @@
 // tls-hooks.txt, which the recompiler takes with --hooks. What belongs here
 // is what only this game needs.
 #include "slow.h"
-#include "spots.h"
 #include "rt.h"
 #include "video.h"
 #include "snap.h"
@@ -16,6 +15,7 @@
 #include <cstring>
 #include <map>
 #include <iterator>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -228,7 +228,7 @@ void t60_chars() {
 #ifdef TLS_TRUE60
     static FILE* rf = std::fopen("rate.tsv", "wb"); static int was = -1;      // from which step on the game runs 60 steps (1) or 30 (0: scenes)
     if (rf && was != (int)g_t60_half) { was = g_t60_half; std::fprintf(rf, "%u\t%d\n", g_step, was); std::fflush(rf); }
-    static const std::string mem = std::string(",") + (std::getenv("TLS_MEMSTEP") ? std::getenv("TLS_MEMSTEP") : "") + ",";      // the memory at these steps, for runs without a quick save (spots.cpp's TLS_MEMAT needs one)
+    static const std::string mem = std::string(",") + (std::getenv("TLS_MEMSTEP") ? std::getenv("TLS_MEMSTEP") : "") + ",";      // the memory at these steps, for runs without a quick save
     if (mem.size() > 2 && mem.find("," + std::to_string(g_step) + ",") != std::string::npos)
         if (FILE* m = std::fopen(("trace.txt." + std::to_string(g_step) + ".bin").c_str(), "wb")) { std::fwrite(host(0x80000000u), 1, 0x01800000u, m); std::fwrite(host(0x90000000u), 1, 0x04000000u, m); std::fclose(m); }
 #endif
@@ -338,7 +338,6 @@ void swap_frame(PPCContext& c) {
     }
     c.r[3] = level;
     ppc_call_indirect(c, kOSRestoreInterrupts);
-    spots_frame(in_event(c));
     ++g_step;
 #ifdef TLS_TRUE60
     t60_cost();
@@ -436,7 +435,7 @@ void read_wait(PPCContext& c) {
 // event (a cutscene) runs. Its two routines, 80371334 (an event begins) and
 // 80371674 (it ends), set it; they also set the time to dimming, which is
 // what the 60 fps cheat reads as its cutscene flag (8087FE78).
-PPCFunc o_event_on, o_event_off, o_game_task, o_strap, o_strap_draw, o_calendar;
+PPCFunc o_event_on, o_event_off, o_game_task, o_strap, o_strap_draw, o_calendar, o_on_screen, o_perspective, o_lookup, o_frustum, o_camera, o_shadow;
 uint32_t game_task(PPCContext& c) {
     uint32_t g = ld32(c.r[13] - 0x6290);
     return g >= 0x80000000u && g < 0x94000000u ? g : 0;
@@ -558,6 +557,8 @@ void frame_mode(PPCContext& c) {
     if (uint32_t g = game_task(c)) {
         uint32_t p[4];
         for (int i = 0; i < 4; ++i) p[i] = ld32(g + 0x48 + 4 * i);
+        // TLS_GOTO="2,2,6>5": tests only. A saved game that goes on in that area goes to the other one instead, with its own party.
+        if (static const char* to = std::getenv("TLS_GOTO"); to) { int k, n, from, area; if (std::sscanf(to, "%d,%d,%d>%d", &k, &n, &from, &area) == 4 && p[0] == (uint32_t)k && p[1] == (uint32_t)n && p[2] == (uint32_t)from) { st32(g + 0x50, p[2] = (uint32_t)area); to = nullptr; rt_log("place: changed by the test"); } }
         if (std::memcmp(p, place, sizeof p) && p[0] < 100 && p[3] < 10000000) {
             std::memcpy(place, p, sizeof p);
             rt_log("place: %d,%d,%d,%d from frame %u, %.2f s", (int)p[0], (int)p[1], (int)p[2], (int)p[3], frames, os_tb_now() / 60750000.0);
@@ -583,6 +584,9 @@ void frame_mode(PPCContext& c) {
 // TLS_SCENE="2,4,3,101000,-1,1": tests only. New Game starts there in place
 // of 2,4,1,101000,-1,1: kind (2 a dungeon), number, area, chapter, then two
 // more words of GameTask::Option. The story up to there has not happened.
+}  // namespace
+bool g_scene_begun = false;                            // for widetest.cpp: the title is left
+namespace {
 void game_start(PPCContext& c) {
     static const char* scene = std::getenv("TLS_SCENE");
     // the title leaves the start in a record at 807C8458: {pending, the option, ...}; with it the argument is not used
@@ -610,6 +614,7 @@ void game_start(PPCContext& c) {
             flags += used;
             if (*flags == ',') ++flags;
         }
+        g_scene_begun = true;
         rt_log("scene: %d,%d,%d,%d,%d,%d,%d,%d,%d", v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]);
     }
     o_game_task(c);
@@ -619,11 +624,98 @@ void game_start(PPCContext& c) {
 // on from the quick save, so a save made then had that day's date, and "Continue" could stand on another slot than the newest.
 // Only forwards: when the device's clock goes back (summer time ends), a save must not look older than the one before it.
 // The clock itself stays as it is: play time and the game's timers count on it. Not in tests that compare two runs.
+// WIIKIT_WIDE: every camera's perspective is built here (fn_805F94B0: matrix, angle, shape, near, far). One that has the shape of a 16:9 picture
+// (1.7778, or 1.6593 in the game's 448 of 480 lines) gets the wider one: it shows more at the sides, and the game leaves out less there. Nothing of it
+// is kept in the game's memory, so a quick save is the same with and without.
+double wider(double a) {
+    const float w = video_wide();
+    return w > 0 && (std::fabs(a * 9 / 16 - 1) < 0.01 || std::fabs(a * 9 / 16 * 480 / 448 - 1) < 0.01) ? (double)(float)(a * w * 9 / 16) : a;
+}
+void perspective(PPCContext& c) { c.f[2] = wider(c.f[2]); o_perspective(c); }
+// Two more are built from the same angle and shape: where on the screen a point of the world lies, for what is looked up in a picture of the screen (shadows,
+// reflections in a floor: fn_800D5D00, the SDK's light perspective), and the six sides of what a camera sees (fn_8004F50C), by which things are left out.
+float lookup_tall(double shape, double degrees);
+void lookup(PPCContext& c) { c.f[1] = lookup_tall(c.f[2], c.f[1]); c.f[2] = wider(c.f[2]); o_lookup(c); }
+// The game leaves a figure out a little before it is out of the picture, as at the old edge; on a wider picture that is seen, so its view reaches further.
+void frustum(PPCContext& c) {
+    static const double more = std::getenv("WIIKIT_WIDEMORE") ? std::atof(std::getenv("WIIKIT_WIDEMORE")) : 1.15;
+    const double a = c.f[2], b = wider(a); c.f[2] = b != a ? (double)(float)(b * more) : a; o_frustum(c);
+}
+// The light that makes the shadows has a flat view of the figures (fn_800B79E4 fits it to them, step by step; its box is then at +354 of the object for
+// the picture): the renderer must not take it for a sign.
+void shadow(PPCContext& c) {
+    o_shadow(c);
+    auto f = [](uint32_t a) { const uint32_t v = ld32(a); float x; std::memcpy(&x, &v, 4); return x; };
+    const uint32_t o = ld32(c.r[13] - 0x670C); const float y = f(o + 0x354) - f(o + 0x358), x = f(o + 0x360) - f(o + 0x35C);
+    if (x != 0 && y != 0) video_light_view(2 / x, 2 / y);
+}
+// Tests only (widetest.cpp, a shape below 0): the same wide view by the game's own means. It is left at 16:9 and its cameras get a larger angle, so that
+// all it works out from them fits; the middle of that picture, 16:9 by the shape, must show what the wider picture shows.
+}  // namespace
+float g_wide_tall = 0;
+namespace {
+float lookup_tall(double shape, double degrees) {
+    const bool full = std::fabs(shape * 9 / 16 - 1) < 0.01 || std::fabs(shape * 9 / 16 * 480 / 448 - 1) < 0.01;
+    return g_wide_tall > 1 && full ? (float)(2 * std::atan(std::tan(degrees / 360 * 3.14159265) * g_wide_tall) * 180 / 3.14159265) : (float)degrees;
+}
+// The large heap: a block handed out by fn_8022B848 (the heap, alignment, how much), freed by fn_8022B114 (the heap, the block). A picture the
+// GPU made there before is none any more, which a quick save has to know (gx_gone): put into it, it lay over the heap's own links, and
+// the game loaded from it went wrong as soon as it asked for memory there.
+PPCFunc o_give = nullptr, o_free = nullptr;
+uint32_t block_end(uint32_t p) {                       // of the large heap's blocks: 8 bytes before them the size, and the next one says it is there
+    if (p < 0x90000008u || p >= 0x94000000u || p & 7) return 0;
+    const uint32_t n = ld32(p - 4) & ~7u, next = p - 8 + n;
+    return n >= 16 && n < 0x4000000u && next < 0x93FFFFF8u && ld32(next + 4) & 1 ? next : 0;
+}
+const bool say_gone = std::getenv("WIIKIT_SNAPTELL") != nullptr;
+void give(PPCContext& c) {
+    const uint32_t how = c.r[4], size = c.r[5];
+    o_give(c);
+    const uint32_t p = c.r[3];
+    if (!p) return;
+    const int n = gx_gone(p, p + std::max(size, 1u));
+    if (n && say_gone) rt_log("gone: %d at %08X, handed out, %X, %X, block to %08X", n, p, how, size, block_end(p));
+}
+void freed(PPCContext& c) {
+    const uint32_t p = c.r[4], end = p ? block_end(p) : 0;
+    if (p) { const int n = gx_gone(p, end); if (n && say_gone) rt_log("gone: %d at %08X, freed, block to %08X", n, p, end); }
+    o_free(c);
+}
+void camera(PPCContext& c) {                           // fn_8004B378: a camera (r3) works out its matrices; +4 kind, +50 angle, +54 shape
+    const uint32_t cam = c.r[3];
+    uint32_t was = 0;
+    if (g_wide_tall > 1 && ld32(cam + 4) == 0) {
+        const uint32_t sh = ld32(cam + 0x54); float a, shape; was = ld32(cam + 0x50); std::memcpy(&a, &was, 4); std::memcpy(&shape, &sh, 4);
+        if (a > 0.05f && a < 2.5f && (std::fabs(shape * 9 / 16 - 1) < 0.01f || std::fabs(shape * 9 / 16 * 480 / 448 - 1) < 0.01f)) {
+            const float b = 2 * std::atan(std::tan(a / 2) * g_wide_tall); uint32_t v; std::memcpy(&v, &b, 4); st32(cam + 0x50, v);
+        } else was = 0;
+    }
+    o_camera(c);
+    if (was) st32(cam + 0x50, was);
+}
+// WIIKIT_WIDE: where a point of the world is on the screen (fn_800BFAC8: out, camera, point; x in the flat picture's units). The renderer draws
+// flat things squeezed to the middle, so what is pinned to a figure (damage, names, marks) needs its x moved out by as much. Not with a camera that
+// has kept 16:9 (its picture is squeezed too), nor for the three effects that look the place up in the finished picture.
+void on_screen(PPCContext& c) {
+    const uint32_t out = c.r[3], cam = c.r[4], from = (uint32_t)c.lr, sp = c.r[1];
+    o_on_screen(c);
+    const float w = video_wide(); if (w <= 0) return;
+    auto f = [](uint32_t a) { const uint32_t v = ld32(a); float x; std::memcpy(&x, &v, 4); return x; };
+    const float shape = f(cam + 0x1A0) / f(cam + 0x18C);                       // the camera's own
+    const bool effect = (from >= 0x800AEF68 && from < 0x800AF544) || (from >= 0x800B47AC && from < 0x800B5528) || (from >= 0x80235BF8 && from < 0x8023686C);
+    const bool move = !effect && (std::fabs(shape / w - 1) < 0.02f || std::fabs(shape / (w * 448 / 480) - 1) < 0.02f) && !(std::getenv("WIIKIT_WIDEPIN") && *std::getenv("WIIKIT_WIDEPIN") == '0');
+    static std::set<uint64_t> seen;
+    if (seen.insert((uint64_t)from << 32 | (uint32_t)std::lround(shape * 100)).second) rt_log("wide: a place on the screen asked from %08X, camera %.4f, %s", from, shape, move ? "moved" : "as it is");
+    if (!move) return;
+    const float mid = f(sp - 0x50 + 8) + f(sp - 0x50 + 16) / 2;                 // the middle of the viewport it has just read
+    const float x = mid + (f(out) - mid) * w / (16.0f / 9); uint32_t v; std::memcpy(&v, &x, 4); st32(out, v);
+}
+
 void calendar(PPCContext& c) {
     static const bool same = std::getenv("TLS_TRACE") || std::getenv("TLS_PRESS") || std::getenv("TLS_OLDDATE");
     const uint64_t t = (uint64_t)c.r[3] << 32 | c.r[4], now = ppc_timebase();
     const int64_t behind = os_date_behind(), second = 60750000;
-    if (!same && !spots_running() && behind > 3 * second && now - t < 60ull * second) {
+    if (!same && behind > 3 * second && now - t < 60ull * second) {
         const uint64_t u = t + (uint64_t)behind;
         rt_log("the date: %lld s later than the game's clock has it", (long long)(behind / second));
         c.r[3] = (uint32_t)(u >> 32);
@@ -653,12 +745,11 @@ void strap_step(PPCContext& c) {
 void strap_draw(PPCContext& c) { if (strap_shown()) o_strap_draw(c); }
 
 void install() {
-    snap_set_layer([](Snap& s) { s(read_done, read_result); if (s.in) { spots_loaded(); g_step = 0; g_loaded = g_ever_loaded = true; } });
+    snap_set_layer([](Snap& s) { s(read_done, read_result); if (s.in) { g_step = 0; g_loaded = g_ever_loaded = true; } });
     // A quick save remembers that the game has its save file: the game makes one, all zeros, as a new game begins, and later only
     // writes slots into it. Where there is none (only the quick saves were moved, or the file was removed), the next save would
     // be a lone slot, which the game calls corrupted. 17 slots of 79200 bytes and the heads.
     ios_snap_needs("/title/00010000/534c5350/data/savedata.dat", 1348992);
-    spots_install();
     video_game_option = look_option;                   // the menu's switches for the picture's effects
     if (const char* e = std::getenv("LASTSTORY_LOOK"))  // "glow shadows": those that are not as the game has them
         for (std::string all = e; !all.empty();) {
@@ -666,9 +757,13 @@ void install() {
             if (const std::string one = all.substr(0, n); !one.empty()) look_option(one, "no");
             all = n == std::string::npos ? "" : all.substr(n + 1);
         }
+    o_give = ppc_hook("fn_8022B848", give);
+    o_free = ppc_hook("fn_8022B114", freed);
     o_strap = ppc_hook("fn_805A6468", strap_step);
     o_strap_draw = ppc_hook("fn_805A6610", strap_draw);
     o_calendar = ppc_hook("fn_805F6090", calendar);
+    if (std::getenv("TLS_WIDETEST")) o_camera = ppc_hook("fn_8004B378", camera);
+    if (video_wide() > 0 || std::getenv("TLS_WIDETEST")) o_on_screen = ppc_hook("fn_800BFAC8", on_screen), o_perspective = ppc_hook("fn_805F94B0", perspective), o_lookup = ppc_hook("fn_800D5D00", lookup), o_frustum = ppc_hook("fn_8004F50C", frustum), o_shadow = ppc_hook("fn_800B79E4", shadow);
     o_event_on = ppc_hook("fn_80371334", event_on);
     o_event_off = ppc_hook("fn_80371674", event_off);
     o_game_task = ppc_hook("fn_80365708", game_start);
@@ -715,14 +810,41 @@ T60_OUT void t60_rand(uint32_t from) {
 // The game's scripts count time in their own variables: "add 1", carried out at every step. The program sees it by the variable having been raised or lowered by a few at the step just
 // before as well; then the step between does not count. (Something counted once, a thing picked up, a figure beaten, is counted at once, on either kind of step.)
 // (kept = the second kind of variable, 4096 of them, the ones that go into the save)
+static uint32_t last[0x1100], before[0x1100], row[0x1100];
+static bool t60_counted(uint32_t var) { return var < 0x1100 && row[var] && last[var] + 1 >= g_step; }      // (at this step or the one before)
 T60_OUT bool t60_again(uint32_t manager, uint32_t var, uint32_t to, bool kept) {
     if (var > (kept ? 0xFFFu : 0xFFu) || manager < 0x80000000u || manager >= 0x94000000u) return false;
-    static uint32_t last[0x1100], before[0x1100], row[0x1100];
     const int32_t by = (int32_t)(to - ld32(manager + var * 4 + (kept ? 0x10E4 : 0x50E4)));
     if (!by || by > 4 || by < -4) return false;
     if (kept) var += 0x100;
     if (last[var] != g_step) { before[var] = last[var]; last[var] = g_step; row[var] = before[var] + 1 == g_step ? row[var] + 1 : 0; if (row[var] == 60) rt_log("script: variable %s%u is counted at every step (by %d, now %u, step %u)", kept ? "k" : "", kept ? var - 0x100 : var, by, to, g_step); }
     return !g_t60_tick && before[var] + 1 == g_step;
+}
+// A number put into a variable outright, or counted once: nothing but the log of the tests (TLS_SCRIPTLOG=1: script.tsv).
+FILE* script_log() { static FILE* f = std::getenv("TLS_SCRIPTLOG") ? std::fopen("script.tsv", "wb") : nullptr; return f; }
+T60_OUT void t60_put(uint32_t var, uint32_t to, uint32_t op, bool kept) {
+    if (FILE* f = script_log()) { std::fprintf(f, "%u\t%d\tput\t%s%u\t%d\top %u\n", g_step, g_t60_tick ? 1 : 0, kept ? "k" : "", var, (int)to, op); std::fflush(f); }
+}
+// "Is variable N equal to V?" A variable that counts time keeps each number for two steps at 60, so what the script does at that number would be done twice
+// (a talk said twice). Equal is it only at the first of the two; asked again in the same step, the answer stays. One that is not being counted now is left alone.
+struct Asked { uint32_t who, var, op, with, value, from; };
+static Asked t60_ask{};
+T60_OUT void t60_asks(uint32_t who, uint32_t kind, uint32_t var, uint32_t op, uint32_t with, uint32_t value, uint32_t from) { t60_ask = {who, var + (kind == 1 ? 0x100 : 0), op, with, value, from}; }
+T60_OUT uint32_t t60_asked(uint32_t yes) {
+    static const bool old = std::getenv("TLS_SCRIPTOLD") != nullptr;      // (tests: as it was)
+    struct K { uint32_t who, var, value, from, step, twice; };
+    static K kept[64]; static uint32_t next = 0;
+    const Asked& q = t60_ask;
+    uint32_t r = yes;
+    if (yes && q.op == 5 && g_t60_half) {
+        K* k = std::find_if(kept, kept + 64, [&](const K& x) { return x.who == q.who && x.var == q.var && x.value == q.value && x.from == q.from; });
+        if (k == kept + 64) { k = &kept[next++ & 63]; *k = {q.who, q.var, q.value, q.from, 0, 0}; }
+        if (k->twice == g_step && g_step) r = 0;
+        else if (k->step + 1 == g_step && t60_counted(q.var)) { k->twice = g_step; r = 0; }
+        else k->step = g_step;
+    }
+    if (FILE* f = script_log(); f && yes && q.op == 5) { std::fprintf(f, "%u\t%d\tequal\t%s%u\t%d\t%08X\t%08X\t%s\n", g_step, g_t60_tick ? 1 : 0, q.var > 0xFF ? "k" : "", q.var > 0xFF ? q.var - 0x100 : q.var, (int)q.value, q.who, q.from, r ? "" : "TWICE"); std::fflush(f); }
+    return old ? yes : r;
 }
 T60_OUT void t60_holdv(uint32_t at, uint32_t object, uint32_t to) {
     struct K { uint32_t at, object, v[3]; };

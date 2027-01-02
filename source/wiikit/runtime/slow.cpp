@@ -13,6 +13,7 @@
 #include <deque>
 #include <filesystem>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <vector>
 #ifndef _WIN32
@@ -32,7 +33,7 @@ double now_s() { return std::chrono::duration<double>(Clock::now() - t0).count()
 
 // ---- the limits ------------------------------------------------------------------------------------
 constexpr double BEFORE = 15, CALM = 10, MOST = 120;   // seconds: kept from before, after the last dip, of one recording
-constexpr double LOW = 29, BAD = 24, JUMP = 100;       // the game's frames a second; one frame's ms
+constexpr double LOW = 29.0 / 30, BAD = 24, JUMP = 100;   // of the game's pace (slow_rate): 29 at 30, 58 at 60; frames a second; one frame's ms
 constexpr double LOADS = 3;                            // MB a second read from the disc: the game loads
 
 // ---- the ring --------------------------------------------------------------------------------------
@@ -94,6 +95,8 @@ double quiet_until = 5, load_t = 0;
 bool loading = false, calm_first = false;
 std::atomic<bool> closing{false};
 int held = 0, busy = 0;                                // seconds the port itself held the game in; recordings not finished yet
+double rate = 30;                                      // the game's pace now
+std::set<std::string> moments;                         // places that gave a start moment for a small dip in this run: no second one, it costs the game some frames
 double fps_was = 30;                                   // a frame counted a moment late makes 28.7 and then 31.8: both seconds must be low
 int still = 0, very = 0, calm = 0;
 uint64_t disc_was = 0;
@@ -107,7 +110,7 @@ struct Event {
     std::string why, place, scene;
 } ev;
 
-struct Job { char kind; std::string text; double begun = 0; };   // 'b' begin, 'f' begin, frozen (no snapshot), 'e' end, '!' very slow
+struct Job { char kind; std::string text; double begun = 0; };   // 'b' begin, 'f' begin, without a snapshot (frozen, or a small dip where there is one), 'e' end, '!' very slow
 std::deque<Job> jobs;
 struct Pixels { int slot, w, h; std::vector<uint8_t> px; };
 std::deque<Pixels> pixels;
@@ -131,8 +134,8 @@ void finish(const char* why) {                         // (under mx)
     pic_due = true;
     const double t = now_s();
     char b[512];
-    std::snprintf(b, sizeof b, "why: %s\nended: %s\nplace-key: %s\ncutscene: %s\nseconds: %.0f\nunder-29: %d\nworst: %.1f\nlongest-frame: %.0f\nmissing: %.0f\nbegun-at: %.3f\nended-at: %.3f\n",
-                  ev.why.c_str(), why, ev.place.c_str(), ev.scene.c_str(), t - ev.begun, ev.lows, ev.worst > 90 ? 30.0 : ev.worst, ev.jump, ev.missing, ev.begun, t);
+    std::snprintf(b, sizeof b, "why: %s\nended: %s\nplace-key: %s\ncutscene: %s\nseconds: %.0f\nrate: %.0f\nunder-29: %d\nworst: %.1f\nlongest-frame: %.0f\nmissing: %.0f\nbegun-at: %.3f\nended-at: %.3f\n",
+                  ev.why.c_str(), why, ev.place.c_str(), ev.scene.c_str(), t - ev.begun, rate, ev.lows, ev.worst > 90 ? rate : ev.worst, ev.jump, ev.missing, ev.begun, t);
     jobs.push_back({'e', b, ev.begun});
     cv.notify_all();
 }
@@ -149,7 +152,7 @@ void begin(const std::string& why, char kind) {        // (under mx)
     jobs.push_back({kind, why, ev.begun});
     cv.notify_all();
 }
-void forget() { last.fill({30, false}); very = 0; fps_was = 30; }    // (under mx)
+void forget() { last.fill({rate, false}); very = 0; fps_was = rate; }    // (under mx)
 
 // ---- the device's own figures, as far as an app may read them -------------------------------------
 struct Gauge { std::string name; int fd; double by; };
@@ -175,6 +178,9 @@ void gauges_open() {
     bool cpu = false, heat = false;
     for (int i = 0; i < 16; ++i) cpu |= add("cpu" + std::to_string(i) + " MHz", "/sys/devices/system/cpu/cpufreq/policy" + std::to_string(i) + "/scaling_cur_freq", 1e3);
     tell("processor-clocks", cpu);
+    cpu = false;                                       // what a power mode, heat or an app lets them run at
+    for (int i = 0; i < 16; ++i) cpu |= add("cpu" + std::to_string(i) + " top MHz", "/sys/devices/system/cpu/cpufreq/policy" + std::to_string(i) + "/scaling_max_freq", 1e3);
+    tell("processor-top-clocks", cpu);
     tell("chip-clock", add("chip MHz", "/sys/class/kgsl/kgsl-3d0/gpuclk", 1e6) || add("chip MHz", "/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq", 1e6));
     tell("chip-top-clock", add("chip top MHz", "/sys/class/kgsl/kgsl-3d0/max_gpuclk", 1e6) || add("chip top MHz", "/sys/class/kgsl/kgsl-3d0/devfreq/max_freq", 1e6));
     tell("chip-busy", add("chip busy %", "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage", 1));
@@ -351,7 +357,7 @@ void slow_by_hand(bool on) {
     if (!ring) return;
     std::lock_guard<std::mutex> lk(mx);
     if (on == by_hand) return;
-    finish("a test spot");
+    finish("by hand");
     if (on) wanted = g_slow_on;
     by_hand = on;
     g_slow_on = on || wanted;
@@ -389,6 +395,15 @@ void slow_break(const char* why, double seconds) {
     finish(why);
     quiet_until = std::max(quiet_until, now_s() + seconds);
     calm_first = false;
+    frame_new = true;
+    forget();
+}
+void slow_rate(double now) {
+    std::lock_guard<std::mutex> lk(mx);
+    if (now == rate) return;
+    if (ring) finish("another pace");                  // (with the old one in its facts)
+    rate = now;
+    quiet_until = std::max(quiet_until, now_s() + 2);
     frame_new = true;
     forget();
 }
@@ -450,7 +465,9 @@ void slow_second(double fps, double seconds) {
         if (still >= 3 || t - load_t > 30) loading = false;
     }
     const bool counts = !loading && mb < LOADS && t >= quiet_until && !os_paused() && !video_place().empty();
-    const bool low = counts && !own && fps < LOW && (fps + fps_was) / 2 < LOW, jump = counts && !own && gap > JUMP;
+    // at 60 the pictures of the recording before are still being read: that must not make the next one
+    const double least = rate * LOW;
+    const bool low = counts && !own && !(rate > 30 && busy) && fps < least && (fps + fps_was) / 2 < least, jump = counts && !own && gap > JUMP;
     fps_was = fps;
     char b[160];
     std::snprintf(b, sizeof b, "speed: %.1f fps, longest frame %.1f ms, disc %.2f MB a second%s%s%s", fps, gap, mb, loading ? ", loading" : counts ? "" : ", not counted",
@@ -464,14 +481,15 @@ void slow_second(double fps, double seconds) {
     }
     if (!ev.on && !by_hand && !calm_first && (lows >= 3 || jump)) {
         char w[80];
-        if (lows >= 3) std::snprintf(w, sizeof w, "under 29 in %d of 5 seconds", lows);
+        if (lows >= 3) std::snprintf(w, sizeof w, "under %.0f in %d of 5 seconds", least, lows);
         else std::snprintf(w, sizeof w, "one frame took %.0f ms", gap);
-        begin(w, 'b');
-        for (const Second& s : last) if (s.low && s.fps != fps) { ++ev.lows; ev.missing += 30 - s.fps; ev.worst = std::min(ev.worst, s.fps); }
+        const bool small = rate > 30 && !jump && std::none_of(last.begin(), last.end(), [](const Second& s) { return s.low && s.fps < 29; });
+        begin(w, small && !moments.insert(video_place()).second ? 'f' : 'b');
+        for (const Second& s : last) if (s.low && s.fps != fps) { ++ev.lows; ev.missing += rate - s.fps; ev.worst = std::min(ev.worst, s.fps); }
     }
     if (ev.on) {
         if (counts && !own) ev.worst = std::min(ev.worst, fps);
-        if (low) { ++ev.lows; ev.missing += 30 - fps; }
+        if (low) { ++ev.lows; ev.missing += rate - fps; }
         if (counts && !own) ev.jump = std::max(ev.jump, gap);
         if (low || jump) ev.dip = t;
         if (t - ev.begun >= MOST) { finish("two minutes"); calm_first = true; calm = 0; }

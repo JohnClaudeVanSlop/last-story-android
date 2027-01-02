@@ -25,12 +25,13 @@ extern std::atomic<bool> g_slow_on;
 
 void slow_line(const char* s, size_t n);               // one line for the ring; any thread
 void slow_note(const std::string& s);
-// The port records by itself (a test spot): the lines are kept whatever the setting, and the recorder begins nothing and asks nothing.
+// The port records by itself: the lines are kept whatever the setting, and the recorder begins nothing and asks nothing.
 void slow_by_hand(bool on);
 uint64_t slow_mark();                                  // here in the lines ...
 std::string slow_since(uint64_t mark);                 // ... and all of them from there on
 void slow_break(const char* why, double seconds);      // what comes now says nothing about speed, nor do the next seconds; a recording ends
 void slow_place();                                     // the game goes to another place, or a cutscene begins or ends
+void slow_rate(double frames);                         // the game's pace from now on, frames a second (30 until told): slow is under 29 of 30 of it
 void slow_own();                                       // the port itself has just held the game up (a snapshot)
 void slow_freeze();                                    // no frame for five seconds
 void slow_closing();                   // the player quits: a recording under way ends (then slow_pictures_due's, then slow_closed)

@@ -39,12 +39,12 @@ z.writestr('py/std.zip',b.getvalue())
 for m in ('_struct','math','zlib','_bz2','_lzma','_zstd','array','binascii','_bisect','_heapq','_random','_sha2','_md5','_sha1','_hashlib','_blake2','_sha3','_hmac','_posixsubprocess','select','fcntl','_json'):
     if m!='_hashlib': z.write(f'{std}/lib-dynload/{m}.cpython-314-aarch64-linux-android.so',f'py/dyn/{m}.cpython-314-aarch64-linux-android.so')
 here=os.path.dirname(os.path.abspath(__file__)); wk=os.path.dirname(runtime.rstrip('/\\')); tools=os.path.dirname(here)
-for f in ('__init__','aes','cw','dol','ppc','rso','rvz'): z.write(f'{wk}/{f}.py',f'py/ours/wiikit/{f}.py')
+for f in ('__init__','aes','cw','dol','ppc','rso','rvz','sevenz','vcdiff'): z.write(f'{wk}/{f}.py',f'py/ours/wiikit/{f}.py')
 t=open(wk+'/disc.py',encoding='utf-8').read(); u,k=re.subn(r'# Public Wii common keys.*?\nCOMMON_KEYS = \{.*?\n\}\n','COMMON_KEYS = {}                       # none in the app: a .rvz holds its data decrypted\n',t,flags=re.S)
 assert k==1 and not re.search(r'[0-9a-f]{32}',u); z.writestr('py/ours/wiikit/disc.py',u)
 for f in sorted(os.listdir(wk+'/recomp')):
     if f.endswith('.py'): z.write(f'{wk}/recomp/{f}',f'py/ours/wiikit/recomp/{f}')
-z.write(runtime+'/hooks.txt','py/ours/wiikit/runtime/hooks.txt'); z.write(here+'/phone/phone.py','py/ours/phone.py')
+z.write(runtime+'/hooks.txt','py/ours/wiikit/runtime/hooks.txt'); z.write(here+'/phone/phone.py','py/ours/phone.py'); z.write(here+'/phone/undub.py','py/ours/undub.py'); z.write(here+'/phone/packs.py','py/ours/packs.py')
 for f in ('tls-hooks','resume','called','savers'): z.write(f'{tools}/{f}.txt',f'py/ours/{f}.txt')
 z.write(t60+'/patch60.py','py/ours/true60/patch60.py')         # true 60: the corrections without their reasons
 z.writestr('py/ours/true60/patches.tsv',''.join('\t'.join(l.split('\t')[:2])+'\n' for l in open(t60+'/patches.tsv',encoding='utf-8').read().split('\n') if re.match(r'[0-9A-F]{8}\t',l)))
@@ -55,7 +55,7 @@ z.close(); os.remove(probe)
 with zipfile.ZipFile(out+'/kit.zip') as k:
     h=hashlib.sha256()
     for i in sorted(k.infolist(),key=lambda i:i.filename):
-        if i.filename in ('py/ours/phone.py','py/ours/wiikit/disc.py','py/ours/wiikit/rvz.py','py/ours/wiikit/aes.py'): continue    # they read the disc
+        if i.filename in ('py/ours/phone.py','py/ours/wiikit/disc.py','py/ours/wiikit/rvz.py','py/ours/wiikit/aes.py','py/ours/undub.py','py/ours/packs.py','py/ours/wiikit/sevenz.py','py/ours/wiikit/vcdiff.py'): continue    # they read the disc
         if i.filename.startswith(('py/ours/','port/','cxx/','res/','arch/','sys/')) or i.filename in ('flags.txt','speed.profdata','lib/libLLVM.so'): h.update(i.filename.encode()+b'%08x'%i.CRC)
 open(out+'/kit-stamp.txt','w',newline='').write(h.hexdigest()+'\n')
 for a,b in (('clang-21','libkit_clang.so'),('lld','libkit_lld.so')): open(f'{out}/{b}','wb').write(open(f'{usr}/bin/{a}','rb').read())

@@ -23,6 +23,7 @@ extern "C" void __llvm_profile_set_filename(const char*);
 #include "snap.h"
 #include "slow.h"
 #include "gxtex.h"
+#include "hdtex.h"
 #include "inbetween.h"
 #include "taps.h"
 #include "gl.h"
@@ -62,6 +63,7 @@ extern "C" void __llvm_profile_set_filename(const char*);
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -175,7 +177,8 @@ bool ps_valid = false;
 uint32_t sampler_mode[8][2];
 bool sampler_set[8];
 
-struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0, scale = 4; bool packed = false; };   // scale: of an EFB copy, the EFB's then
+struct Hd { GLuint name = 0; int file = -1, levels = 0, steps = 0; size_t bytes = 0; uint32_t ups = 0; uint64_t used = 0; bool asked = false; };     // a pack's picture (hdtex.h); steps: how often twice the game's size
+struct Tex { GLuint name = 0; int w = 0, h = 0, levels = 0, scale = 4; bool packed = false; Hd hd; };   // scale: of an EFB copy, the EFB's then
 std::unordered_map<uint32_t, Tex> texs;            // decoded textures, by id
 std::unordered_map<uint32_t, Tex> efb_copies;      // EFB copies to texture, by address
 std::unordered_map<uint32_t, Tex> xfbs;            // EFB copies to the XFB, by address
@@ -550,6 +553,82 @@ void ensure_tex(Tex& t, int w, int h, int levels, bool packed = false) {
     t.w = w; t.h = h; t.levels = levels; t.packed = packed;
 }
 
+// ---- a texture pack's pictures (hdtex.h) -----------------------------------------------------------
+// A texture keeps its own picture; the pack's is drawn instead once it has been read. At most WIIKIT_HDSEND MB a frame go to the chip
+// (8), and at most WIIKIT_HDMB stay there (2048): beyond that the ones not drawn for the longest are given back, and asked for again.
+uint64_t hd_frames = 1, hd_held = 0, hd_most = 0, hd_gone = 0;
+uint32_t hd_count = 0;
+float hd_send_most = 0;
+std::deque<HdReady> hd_wait;
+void hd_drop(Tex& t) {
+    if (t.hd.name) { glDeleteTextures(1, &t.hd.name); hd_held -= t.hd.bytes; --hd_count; }
+    t.hd.name = 0; t.hd.bytes = 0; t.hd.asked = false;
+}
+void hd_upload(uint32_t id, Tex& t) {                      // the game's own changed
+    hd_drop(t);
+    t.hd.file = hdtex_take(id, ++t.hd.ups);
+}
+void hd_bind(uint32_t id, Tex& t, GLuint& name, uint32_t mode[2]) {
+    t.hd.used = hd_frames;
+    if (!t.hd.name) {
+        if (!t.hd.asked) { t.hd.asked = true; hdtex_ask(t.hd.file, id, t.hd.ups, t.w, t.h); }
+        return;
+    }
+    name = t.hd.name;
+    // The game's nearest level is the pack's level `steps`: what lies between is for coming closer. A texture of one level only is
+    // read smaller too, down to the size it had: more would be softer than on the console, nothing would flicker.
+    if (t.hd.levels < 2) return;
+    const uint32_t last = (uint32_t)(t.hd.levels - 1) * 16;
+    if (mode[0] >> 5 & 3) {
+        const uint32_t lo = mode[1] & 0xFF, hi = mode[1] >> 8 & 0xFF;
+        mode[1] = (mode[1] & ~0xFFFFu) | std::min({hi + (uint32_t)t.hd.steps * 16, last, 255u}) << 8 | (lo ? std::min({lo + (uint32_t)t.hd.steps * 16, last, 255u}) : 0);
+    } else if (mode[0] >> 7 & 1) {
+        mode[0] |= 2u << 5;
+        mode[1] = (mode[1] & ~0xFFFFu) | std::min({(uint32_t)t.hd.steps * 16, last, 255u}) << 8;
+    }
+}
+void hd_frame() {
+    static const size_t send = (size_t)(std::getenv("WIIKIT_HDSEND") ? std::max(1, std::atoi(std::getenv("WIIKIT_HDSEND"))) : 8) << 20;
+    static const uint64_t room = (uint64_t)(std::getenv("WIIKIT_HDMB") ? std::max(16, std::atoi(std::getenv("WIIKIT_HDMB"))) : 2048) << 20;
+    ++hd_frames;
+    const auto t0 = Clock::now();
+    size_t sent = 0;
+    for (HdReady r; sent < send && hdtex_ready(r);) {
+        auto it = texs.find(r.id);
+        if (it == texs.end() || it->second.hd.ups != r.ups || it->second.hd.name) continue;      // gone, or another picture since
+        Tex& t = it->second;
+        if (!r.pic) { t.hd.file = -1; continue; }
+        const HdPicture& p = *r.pic;
+        glCreateTextures(GL_TEXTURE_2D, 1, &t.hd.name);
+        glTextureStorage2D(t.hd.name, (GLsizei)p.levels.size(), p.format, p.w, p.h);
+        for (size_t l = 0; l < p.levels.size(); ++l)
+            glTextureSubImage2D(t.hd.name, (GLint)l, 0, 0, p.levels[l].w, p.levels[l].h, GL_RGBA, GL_UNSIGNED_BYTE, p.file.data() + p.levels[l].at);
+        t.hd.levels = (int)p.levels.size();
+        t.hd.steps = 0;
+        while (t.w << (t.hd.steps + 1) <= p.w) ++t.hd.steps;
+        t.hd.bytes = p.bytes;
+        t.hd.used = hd_frames;
+        hd_held += p.bytes; hd_most = std::max(hd_most, hd_held); ++hd_count;
+        sent += p.bytes;
+        vk_tex = true;
+    }
+    if (sent) {
+        const float ms = std::chrono::duration<float, std::milli>(Clock::now() - t0).count();
+        hd_send_most = std::max(hd_send_most, ms);
+        if (sent >= 4u << 20) rt_note("hd textures: %.1f MB to the chip in a frame, %.1f ms", (double)sent / 1048576.0, ms);
+    }
+    if (hd_held > room && hd_frames % 16 == 0) {
+        std::vector<std::pair<uint64_t, uint32_t>> old;
+        for (auto& [id, t] : texs) if (t.hd.name && hd_frames - t.hd.used > 120) old.push_back({t.hd.used, id});
+        std::sort(old.begin(), old.end());
+        for (auto& [u, id] : old) { if (hd_held <= room - room / 8) break; hd_drop(texs[id]); ++hd_gone; }
+        vk_tex = true;
+    }
+    if (hd_frames % 600 == 0)
+        rt_log("hd textures: %s; on the chip %u, %.0f MB (most %.0f), given back %llu; longest sending %.1f ms", hdtex_report().c_str(), hd_count, (double)hd_held / 1048576.0,
+               (double)hd_most / 1048576.0, (unsigned long long)hd_gone, hd_send_most);
+}
+
 uint64_t gl_errors = 0;
 void APIENTRY gl_debug(GLenum, GLenum type, GLuint, GLenum severity, GLsizei, const GLchar* msg, const void*) {
     if (severity == GL_DEBUG_SEVERITY_NOTIFICATION) return;
@@ -825,6 +904,43 @@ Tex& copy_place(uint32_t dest, bool small, int w, int h) {
     return t = o;
 }
 
+// ---- what a light sees (video_light_view): the last few, told by the game's thread, drawn a picture or two later
+std::atomic<uint64_t> light_view[8]; std::atomic<uint32_t> light_views{0};
+bool light_sees() {
+    const float x = fx(0x1020), y = fx(0x1022);
+    for (auto& l : light_view) { const uint64_t v = l.load(std::memory_order_relaxed); float a, b; const uint32_t lo = (uint32_t)v, hi = (uint32_t)(v >> 32); std::memcpy(&a, &lo, 4); std::memcpy(&b, &hi, 4); if (v && std::fabs(x - a) <= 1e-4f * std::fabs(a) && std::fabs(y - b) <= 1e-4f * std::fabs(b)) return true; }
+    static std::set<int> told;
+    if (y > 0 && told.size() < 40 && told.insert((int)(x * 20000)).second) rt_log("wide: a flat view counted upwards, x %.6f y %.6f, taken for a sign", x, y);
+    return false;
+}
+
+// ---- the tests' pictures (VIDEO_SHOT_MARK)
+std::string shot_dir, shot_list;
+void shot_moved(float aside, float squeeze, size_t vsz, uint32_t n, const uint8_t* from) {
+    float x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (uint32_t i = 0; i < n; ++i) {
+        const float* q = (const float*)(from + i * vsz);
+        const float x = (fx(0) * q[0] + fx(1) * q[1] + fx(2) * q[2] + fx(3)) * fx(0x1020) + fx(0x1021), y = (fx(4) * q[0] + fx(5) * q[1] + fx(6) * q[2] + fx(7)) * fx(0x1022) + fx(0x1023);
+        x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y);
+    }
+    char b[160];
+    std::snprintf(b, sizeof b, "%.4f %.4f %.4f %.4f %.4f %.4f\n", (x0 + 1) / 2, (1 - y1) / 2, (x1 + 1) / 2, (1 - y0) / 2, (x0 * squeeze + aside + 1) / 2, (x1 * squeeze + aside + 1) / 2);
+    shot_list += b;
+}
+void shot(const Tex& t) {
+    const uint32_t k = bp[VIDEO_SHOT_MARK];
+    bp[VIDEO_SHOT_MARK] = 0;
+    std::string list; list.swap(shot_list);
+    if (shot_dir.empty() || !t.name) return;
+    std::vector<uint8_t> p((size_t)t.w * t.h * 4);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTextureImage(t.name, 0, GL_RGBA, GL_UNSIGNED_BYTE, (GLsizei)p.size(), p.data());
+    for (size_t i = 3; i < p.size(); i += 4) p[i] = 255;
+    char name[40];
+    std::snprintf(name, sizeof name, "/%06u", k);
+    write_png(shot_dir + name + ".png", t.w, t.h, p.data());
+    if (FILE* f = std::fopen((shot_dir + name + ".txt").c_str(), "wb")) { std::fputs(list.c_str(), f); std::fclose(f); }
+}
 void efb_copy(uint32_t v) {
     if (replay_read && !again) replay_read();
     if (below_at) below_turn(0);
@@ -854,6 +970,7 @@ void efb_copy(uint32_t v) {
         if (again) mids[dest].serial = frame_no;
         else {
             if (below_on) below_put(w, h);
+            if (bp[VIDEO_SHOT_MARK]) shot(t);
             last_xfb = dest;
             xfb_serial[dest] = frame_no;
             handed[frame_no] = chunk_at;
@@ -1467,6 +1584,7 @@ void draw(uint8_t prim, uint8_t vflags, const uint8_t* pieces, uint32_t npieces,
     if (zm & 1) { glEnable(GL_DEPTH_TEST); glDepthFunc(zf[zm >> 1 & 7]); }
     else glDisable(GL_DEPTH_TEST);
     glDepthMask(zm >> 4 & 1);
+    glDepthRangef(0, gx_depth_far(zm));
 
     glColorMask(cm >> 3 & 1, cm >> 3 & 1, cm >> 3 & 1, (cm >> 4 & 1) && has_alpha);
     if (cm & 1) {
@@ -1700,6 +1818,7 @@ VkglPass look_ahead() {
             x0 = std::max(x0, in((mx - hw) * sc) - 2); y0 = std::max(y0, in((my - hh) * sc) - 2);
             x1 = std::min(x1, in((mx + hw) * sc) + 2); y1 = std::min(y1, in((my + hh) * sc) + 2);
             if (x1 <= x0 || y1 <= y0) break;
+            if (video_wide() > 0) { x0 = std::max(in((mx - hw) * sc) - 2, 0); x1 = std::min(in((mx + hw) * sc) + 2, px(EFB_W)); }       // what it is cut to moves with it
             c.x0 = std::min(c.x0, x0); c.y0 = std::min(c.y0, y0); c.x1 = std::max(c.x1, x1); c.y1 = std::max(c.y1, y1);
             if (b40 & 1) { c.test = true; c.write |= b40 >> 4 & 1; c.deep |= (b40 >> 4 & 1) || (b40 >> 1 & 7) != 7; }
             break;
@@ -1996,7 +2115,7 @@ void draw_vk(uint8_t prim, uint8_t vflags, const uint8_t* pieces, uint32_t npiec
         if (part) below_note(reach);
     }
     scene_drawn |= !part && xf[0x1026] == 0;
-    if (pass_log == (int)frame_no && !again) {         // WIIKIT_PASSLOG=FRAME: every draw of it, and every copy: what is an effect, what the scene
+    if ((pass_log == (int)frame_no || (pass_log == -2 && bp[VIDEO_SHOT_MARK])) && !again) {         // WIIKIT_PASSLOG=FRAME: every draw of it, and every copy: what is an effect, what the scene
         const size_t vsz = vflags & VTX_SMALL ? sizeof(SVtx) : sizeof(GVtx);
         float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f};
         const bool ortho = xf[0x1026] != 0;
@@ -2010,10 +2129,91 @@ void draw_vk(uint8_t prim, uint8_t vflags, const uint8_t* pieces, uint32_t npiec
         }
         std::string from;
         for (int m = 0; m < 8; ++m) if (used_maps() >> m & 1) { char t[24]; std::snprintf(t, sizeof t, map_src[m] >> 32 ? " E%06X" : " t%u", (unsigned)map_src[m]); from += t; }
-        rt_log("passlog draw: %s prim %02X verts %u at %.0f,%.0f..%.0f,%.0f cut %d,%d..%d,%d cmode %05X zmode %02X stages %u from%s", ortho ? "flat" : "scene", prim, n,
-               ortho ? lo[0] : 0, ortho ? lo[1] : 0, ortho ? hi[0] : 0, ortho ? hi[1] : 0, sx0, sy0, sx1, sy1, cm, bp[0x40], (bp[0] >> 10 & 15) + 1, from.c_str());
+        rt_log("passlog draw: %s prim %02X verts %u at %.0f,%.0f..%.0f,%.0f cut %d,%d..%d,%d cmode %05X zmode %02X stages %u mark %u from%s", ortho ? "flat" : "scene", prim, n,
+               ortho ? lo[0] : 0, ortho ? lo[1] : 0, ortho ? hi[0] : 0, ortho ? hi[1] : 0, sx0, sy0, sx1, sy1, cm, bp[0x40], (bp[0] >> 10 & 15) + 1, bp[VIDEO_BELOW_MARK], from.c_str());
+        if (!ortho) rt_log("passlog view: x %.4f %.4f y %.4f, shape %.4f, %.0f wide", fx(0x1020), fx(0x1021), fx(0x1022), fx(0x1022) / fx(0x1020), std::fabs(d.view[2]) / s);
+    }
+    // WIIKIT_WIDE: what is drawn flat (text, signs) keeps its shape, in the middle; what goes over the whole width (fades, filters) or shows
+    // a copy of the picture stays as wide as the picture, which the game itself draws wider
+    static const bool flat_as_is = std::getenv("WIIKIT_WIDEFLAT") && *std::getenv("WIIKIT_WIDEFLAT") == '0';
+    const float wide = video_wide(), squeeze = wide > 0 && !flat_as_is ? 16.0f / 9 / wide : 1;
+    // WIIKIT_WIDEFAULT=1: a fault put in on purpose, to prove the test: at 20:9 what lies wholly beside the old picture is left out
+    static const bool fault = std::getenv("WIIKIT_WIDEFAULT") != nullptr;
+    if (fault && std::fabs(squeeze - 0.8f) < 0.01f && xf[0x1026] == 0 && std::fabs(d.view[2]) / s > 600) {
+        const size_t vsz = vflags & VTX_SMALL ? sizeof(SVtx) : sizeof(GVtx), mo = vflags & VTX_SMALL ? offsetof(SVtx, mtx) : offsetof(GVtx, mtx);
+        bool left = true, right = true;
+        for (uint32_t i = 0; i < n && (left || right); ++i) {
+            const uint8_t* v = (const uint8_t*)(block.p + at) + i * vsz; const float* q = (const float*)v; const uint32_t m = v[mo] * 4u;
+            const float e = fx(m) * q[0] + fx(m + 1) * q[1] + fx(m + 2) * q[2] + fx(m + 3), z = fx(m + 8) * q[0] + fx(m + 9) * q[1] + fx(m + 10) * q[2] + fx(m + 11);
+            const float x = e * fx(0x1020) + z * fx(0x1021); left &= x < 0.8f * z; right &= x > -0.8f * z;      // (w is -z)
+        }
+        if (left || right) return;
+    }
+    static const bool no_signs = std::getenv("TLS_WIDENOSIGNS") != nullptr;      // tests: the scene alone
+    if (no_signs && xf[0x1026] != 0 && fx(0x1022) < 0 && std::fabs(d.view[2]) / s > 600) {
+        bool copied = false;
+        for (int m = 0; m < 8; ++m) copied |= (used_maps() >> m & 1) && map_src[m] >> 32;
+        if (!copied) return;
+    }
+    bool squeezed = false, own = false, sides = false; uint32_t flat_was[2], flat_now[2]; float by = 1, to_side = 0;
+    auto narrow = [&](float f, float a) {              // x: times f, and a to the side
+        squeezed = true; by = f; to_side = a; vk_rest = true;
+        for (int i = 0; i < 2; ++i) { flat_was[i] = xf[0x1020 + i]; const float v = fx(0x1020u + (uint32_t)i) * f + (i ? a : 0); std::memcpy(&flat_now[i], &v, 4); xf[0x1020 + i] = flat_now[i]; }
+    };
+    static std::vector<uint8_t> wide_own;
+    // What the port marked for an edge (VIDEO_EDGE_*) is moved there as well, with the area it is cut to. Before its second copy a thing that draws
+    // apart is left as 16:9 has it: the shape comes with the finished piece.
+    const uint32_t mark = squeeze != 1 ? bp[VIDEO_BELOW_MARK] : 0;
+    const bool apart = mark & VIDEO_EDGE_APART && below_copies < 2;
+    const float aside = mark & VIDEO_EDGE_LEFT ? squeeze - 1 : mark & VIDEO_EDGE_RIGHT ? 1 - squeeze : 0;
+    if (apart) {
+        const float shape = xf[0x1026] == 0 ? fx(0x1022) / fx(0x1020) * squeeze : 0;
+        if (std::fabs(shape - 16.0f / 9) < 0.02f || std::fabs(shape - 16.0f / 9 * 448 / 480) < 0.02f) {
+            narrow(1 / squeeze, 0);
+        }
+    } else if (squeeze != 1 && !part && xf[0x1026] != 0 && std::fabs(d.view[2]) / s > 600 && !light_sees()) {
+        const size_t vsz = vflags & VTX_SMALL ? sizeof(SVtx) : sizeof(GVtx), mo = vflags & VTX_SMALL ? offsetof(SVtx, mtx) : offsetof(GVtx, mtx);
+        float lo = 1e9f, hi = -1e9f;
+        if (aside != 0 && bp[VIDEO_SHOT_MARK]) shot_moved(aside, squeeze, vsz, n, block.p + at);
+        for (uint32_t i = 0; i < n; ++i) {
+            const float* q = (const float*)(block.p + at + i * vsz); const uint32_t m = *(block.p + at + i * vsz + mo) * 4u;
+            const float e = fx(m) * q[0] + fx(m + 1) * q[1] + fx(m + 2) * q[2] + fx(m + 3), c = e * fx(0x1020) + fx(0x1021);
+            lo = std::min(lo, c); hi = std::max(hi, c);
+        }
+        bool copied = false;
+        for (int m = 0; m < 8; ++m) copied |= (used_maps() >> m & 1) && map_src[m] >> 32;
+        // a film (THP: brightness at full size and two colours at half, each a picture of 8 bits): recorded at 16:9, so it keeps that, black at the sides
+        bool film = !copied && used_maps() == 7;
+        for (uint32_t m = 0, w = (bp[0x88] & 1023) + 1; film && m < 3; ++m) film = (bp[0x88 + m] >> 20 & 15) == 1 && (bp[0x88 + m] & 1023) + 1 == (m ? w / 2 : w);
+        // one still picture over the whole screen (the page about the wrist strap): made for 16:9 as well. What is smaller is a fade or a shade, stretched unseen
+        if (!film && !copied && n == 4 && used_maps() == 1) if (auto it = texs.find((uint32_t)map_src[0]); it != texs.end() && it->second.w >= 1024 && it->second.h >= 512) film = true;
+        static bool told_film = false;
+        if (film && !told_film) { told_film = true; rt_log("wide: a film or a still picture, %.2f..%.2f of the width", lo, hi); }
+        const bool cut = (float)d.cut[0] > d.view[0] + 2 || (float)(d.cut[0] + d.cut[2]) < d.view[0] + d.view[2] - 2;      // to less than the whole width: a list, a long line
+        if ((!copied || aside != 0) && (film || cut || !(lo < -0.97f && hi > 0.97f))) {
+            narrow(squeeze, aside);
+            if (film && !cut && lo < -0.97f && hi > 0.97f) sides = true;
+            if (cut) {
+                const float mid = d.view[0] + d.view[2] / 2, to = mid + aside * d.view[2] / 2;
+                const int a = std::max((int)std::floor(to + ((float)d.cut[0] - mid) * squeeze), 0), b = std::min((int)std::ceil(to + ((float)(d.cut[0] + d.cut[2]) - mid) * squeeze), px(EFB_W));
+                static int told = 0; if (told < 20) { ++told; rt_log("wide: a flat thing cut to %d..%d, now %d..%d, mark %u", d.cut[0], d.cut[0] + d.cut[2], a, b, mark); }
+                d.cut[0] = a; d.cut[2] = std::max(b - a, 0);
+            }
+        } else if (!copied && !film && prim == 0x80 && n > 4) own = true;      // perhaps smaller things in it, too: below, when its vertices are known
+        static const bool tell = std::getenv("TLS_WIDETELL") != nullptr;      // tests: which pictures are as wide as the screen
+        if (tell && !squeezed && !copied && used_maps() && n <= 8) {
+            static std::set<uint32_t> met;
+            for (int m = 0; m < 8; ++m) if (used_maps() >> m & 1) if (auto it = texs.find((uint32_t)map_src[m]); it != texs.end() && met.insert((uint32_t)map_src[m]).second)
+                rt_log("wide: full width, map %d, %dx%d, verts %u, frame %llu", m, it->second.w, it->second.h, n, (unsigned long long)frame_no);
+        }
+    }
+    // a view in depth that did not ask for the shape (the menu's own camera: still 16:9) gets its width here
+    if (!apart && squeeze != 1 && xf[0x1026] == 0 && std::fabs(d.view[2]) / s > 600 && (std::fabs(fx(0x1022) / fx(0x1020) - 16.0f / 9) < 0.02f || std::fabs(fx(0x1022) / fx(0x1020) - 16.0f / 9 * 448 / 480) < 0.02f)) {
+        narrow(squeeze, 0);
     }
     if (twice) ib::apply(xf, *twice, ib_now.f, ib_old.f, ib_res, ib_undo, xf_touch);
+    if (squeezed && twice && (xf[0x1020] != flat_now[0] || xf[0x1021] != flat_now[1]))      // the in-between picture's own projection, as the game gave it
+        for (int i = 0; i < 2; ++i) { const float v = fx(0x1020u + (uint32_t)i) * by + (i ? to_side : 0); std::memcpy(&xf[0x1020 + i], &v, 4); }
     if (!vkgl_passing(efb_fbo)) {
         VkglPass c = look_ahead();
         const bool moves = twice && twice->match >= 0 && twice->mesh != ib_old.f.draws[(size_t)twice->match].mesh;
@@ -2046,6 +2246,7 @@ void draw_vk(uint8_t prim, uint8_t vflags, const uint8_t* pieces, uint32_t npiec
         vk_ps = false;
     }
     if (twice) ib::undo(xf, ib_undo, xf_touch);
+    if (squeezed) { xf[0x1020] = flat_was[0]; xf[0x1021] = flat_was[1]; vk_rest = true; }
     if (vkgl_textures_stale() || vk_tex) {
         const uint32_t used = used_maps();
         GLuint name[8] = {};
@@ -2053,10 +2254,14 @@ void draw_vk(uint8_t prim, uint8_t vflags, const uint8_t* pieces, uint32_t npiec
         for (int m = 0; m < 8; ++m) {
             if (!(used >> m & 1)) continue;
             if (map_src[m] >> 32) name[m] = efb_copy_name((uint32_t)map_src[m]);
-            else if (auto it = texs.find((uint32_t)map_src[m]); it != texs.end()) name[m] = it->second.name;
             const int off = (m & 3) + (m >= 4 ? 0x20 : 0);
             mode[m][0] = bp[0x80 + off];
             mode[m][1] = bp[0x84 + off];
+            if (map_src[m] >> 32) continue;
+            auto it = texs.find((uint32_t)map_src[m]);
+            if (it == texs.end()) continue;
+            name[m] = it->second.name;
+            if (it->second.hd.file >= 0) hd_bind(it->first, it->second, name[m], mode[m]);
         }
         vkgl_textures(name, mode);
         vk_tex = false;
@@ -2068,11 +2273,44 @@ void draw_vk(uint8_t prim, uint8_t vflags, const uint8_t* pieces, uint32_t npiec
     d.fbo = efb_fbo;
     d.prim = prim;
     d.small = !bent && vflags & VTX_SMALL;
+    if (own) {
+        // one draw with a full width's fade and smaller things (the shop: the dark and the bar of the chosen line): those keep their shape
+        const uint8_t* src = bent ? (const uint8_t*)ib_bent.data() : block.p + at;
+        const size_t vsz = d.small ? sizeof(SVtx) : sizeof(GVtx), mo = d.small ? offsetof(SVtx, mtx) : offsetof(GVtx, mtx);
+        own = false;
+        for (uint32_t k = 0; k + 4 <= n; k += 4) {
+            float c[4], l = 1e9f, h = -1e9f;
+            const uint32_t m = src[k * vsz + mo] * 4u;
+            if (fx(m) == 0) continue;
+            for (uint32_t i = 0; i < 4; ++i) {
+                const float* q = (const float*)(src + (k + i) * vsz);
+                c[i] = (fx(m) * q[0] + fx(m + 1) * q[1] + fx(m + 2) * q[2] + fx(m + 3)) * fx(0x1020) + fx(0x1021); l = std::min(l, c[i]); h = std::max(h, c[i]);
+            }
+            if (l < -0.97f && h > 0.97f) continue;
+            if (!own) { wide_own.assign(src, src + n * vsz); own = true; }
+            for (uint32_t i = 0; i < 4; ++i) { float* q = (float*)(wide_own.data() + (k + i) * vsz); q[0] += c[i] * (squeeze - 1) / (fx(0x1020) * fx(m)); }
+        }
+    }
     d.has_alpha = has_alpha;
     d.cull = cull; d.zmode = bp[0x40]; d.cmode = cm; d.dstalpha = bp[0x42];
     d.counts = pieces; d.pieces = npieces; d.vertices = n;
-    if (bent) d.own = ib_bent.data();
+    if (own) d.own = wide_own.data();
+    else if (bent) d.own = ib_bent.data();
     else { d.block = &block; d.offset = at; }
+    if (sides) {                                       // the same once before, over the whole width and mixed to black: what waits behind a film is not to be seen beside it
+        const size_t vsz = d.small ? sizeof(SVtx) : sizeof(GVtx), mo = d.small ? offsetof(SVtx, mtx) : offsetof(GVtx, mtx);
+        static std::vector<uint8_t> whole;
+        const uint8_t* src = d.own ? (const uint8_t*)d.own : block.p + at;
+        whole.assign(src, src + n * vsz);
+        for (uint32_t i = 0; i < n; ++i) {
+            float* q = (float*)(whole.data() + i * vsz); const uint32_t m = whole[i * vsz + mo] * 4u;
+            if (fx(m) != 0) q[0] += ((fx(m) * q[0] + fx(m + 1) * q[1] + fx(m + 2) * q[2] + fx(m + 3)) * fx(0x1020) + fx(0x1021)) * (1 / squeeze - 1) / (fx(0x1020) * fx(m));
+        }
+        VkglDraw k = d;
+        k.own = whole.data(); k.block = nullptr; k.offset = 0;
+        k.cmode = (cm & ~0xFE2u) | 1;
+        vkgl_draw(k);
+    }
     vkgl_draw(d);
 }
 
@@ -2843,6 +3081,7 @@ void run(const uint8_t* p, const uint8_t* end) {
             ensure_tex(t, w, h, levels, packed);
             if (cap_f && !again) cap_known.insert(id);
             if (ib_on && !again) ++ib_now.uploads[id];
+            if (hdtex_on() && !again && !replaying) hd_upload(id, t);
             const bool skip = again && ib_now.uploads[id] < 2;      // the second time it is there already
             const VtxBlock& from = g_vtx[rd<uint32_t>(p)];
             size_t at = rd<uint32_t>(p);
@@ -2869,6 +3108,7 @@ void run(const uint8_t* p, const uint8_t* end) {
             auto it = texs.find(id);
             if (it == texs.end()) break;
             if (it->second.name) glDeleteTextures(1, &it->second.name);
+            hd_drop(it->second);
             texs.erase(it);
             break;
         }
@@ -2878,6 +3118,7 @@ void run(const uint8_t* p, const uint8_t* end) {
             if (ib_on) ib_now.spans.push_back({*run_buf, (size_t)(run_from - (*run_buf)->data()), (size_t)(p - (*run_buf)->data())});
             run_from = p;
             ib_frame_end();
+            if (hdtex_on()) hd_frame();
             if (g_vk) vkgl_submit(0);
             if (rec_each) record_frame(ib_on && ib_res.skip == ib::DRAWN);
             if (replaying) {
@@ -2955,9 +3196,10 @@ namespace {
 // TV's screen, 4:3 or 16:9 as SYSCONF says, as large as the window allows and
 // centred; of its 480 lines (NTSC) VI scans the XFB out over its active ones,
 // centred too (360 for a game letterboxing 16:9 on a 4:3 screen).
+float screen_aspect() { const float w = video_wide(); return w > 0 ? w : opt.widescreen ? 16.0f / 9 : 4.0f / 3; }
 struct Rect { float x, y, w, h; };
 Rect picture_rect(float w, float h) {
-    float aspect = opt.widescreen ? 16.0f / 9 : 4.0f / 3;
+    float aspect = screen_aspect();
     float sw = w, sh = w / aspect;
     if (sh > h) { sh = h; sw = h * aspect; }
     float ph = sh * (float)std::min<uint32_t>(vi_lines.load(), 480) / 480;
@@ -4457,6 +4699,10 @@ Record record_placed(const uint8_t* p, const uint8_t* end) {
 
 // ---- the game's side ------------------------------------------------------------------------------
 bool video_enabled() { return opt.enabled; }
+float gx_depth_far(uint32_t zmode) {
+    static const int steps = std::getenv("WIIKIT_ZNEAR") ? std::clamp(std::atoi(std::getenv("WIIKIT_ZNEAR")), 0, 4096) : 4;
+    return (zmode & 0x1F) == 0x07 ? 1 - (float)steps / 16777216.0f : 1.0f;             // tested, "not behind", not written
+}
 namespace {
 struct Question { std::string title, text, yes, no; int answer = -1; };
 std::mutex question_mx;
@@ -4511,6 +4757,22 @@ void video_gp_thread_begins() {
 #endif
 }
 
+#ifdef __ANDROID__
+// the core the game's thread is on, looked at ten times a second: a slow step may be one on a slower core
+std::atomic<int> game_core[16]{};
+static void game_where(int tid) {
+    static int fd = -1, of = 0;
+    if (tid != of) { if (fd >= 0) ::close(fd); fd = ::open(("/proc/self/task/" + std::to_string(tid) + "/stat").c_str(), O_RDONLY | O_CLOEXEC); of = tid; }
+    char b[512];
+    const ssize_t n = fd < 0 ? -1 : ::pread(fd, b, sizeof b - 1, 0);
+    if (n <= 0) return;
+    b[n] = 0;
+    const char* p = std::strrchr(b, ')');              // its name may hold blanks; "processor" is the 39th, the one after the name the 3rd
+    for (int k = 2; p && k < 39; ++k) p = std::strchr(p + 1, ' ');
+    if (const int c = p ? std::atoi(p + 1) : -1; c >= 0 && c < 16) ++game_core[c];
+}
+#endif
+
 bool video_submit(Record& rec, int frames, int wait_ms, const Clock::time_point* at) {
 #ifdef __ANDROID__
     if (frames > 0) {
@@ -4532,6 +4794,7 @@ bool video_submit(Record& rec, int frames, int wait_ms, const Clock::time_point*
             if (took > game_most) game_most = took;
             game_usual = game_usual + ((float)std::min(took / 1e6, 60.0) - game_usual) * 0.2f;
             hint_thread<2>((double)took / 1e6);
+            if (g_vperf_on && game_n % 6 == 0) game_where(g_game_tid.load());
         }
         if (gp_tid)
             if (uint64_t took = spent(gp_tid.load(), gp_was, of_gp)) {
@@ -4637,6 +4900,19 @@ bool video_copy_read(uint32_t addr, int w, int h, std::vector<uint8_t>& rgba) {
     return true;
 }
 
+namespace {
+std::atomic<float>& wide_now() {
+    static std::atomic<float> w = [] { const char* e = std::getenv("WIIKIT_WIDE"); float a = 0, b = 1; return e && std::sscanf(e, "%f:%f", &a, &b) >= 1 && b > 0 ? a / b : 0.0f; }();
+    return w;
+}
+}
+float video_wide() { return wide_now().load(std::memory_order_relaxed); }
+void video_set_wide(float w) { wide_now() = w; }
+void video_light_view(float x, float y) {
+    uint32_t a, b; std::memcpy(&a, &x, 4); std::memcpy(&b, &y, 4); const uint64_t v = (uint64_t)b << 32 | a; const uint32_t n = light_views.load(std::memory_order_relaxed);
+    if (light_view[(n + 7) % 8].load(std::memory_order_relaxed) != v) light_view[n % 8].store(v, std::memory_order_relaxed), light_views.store(n + 1, std::memory_order_relaxed);
+}
+void video_shots(const std::string& dir) { shot_dir = dir; }
 void video_set_xfb(uint32_t a) { xfb_addr.store(a); }
 void video_set_lines(uint32_t n) { vi_lines.store(n); }
 std::atomic<bool> want_relative{false};
@@ -4697,7 +4973,7 @@ ClassicState video_classic_look(int chan) {
 void video_set_rumble(int chan, bool on) {
     if (chan >= 0 && chan < 4) rumble_want[chan] = on;
 }
-void video_sixty(bool on) { sixty_on.store(on, std::memory_order_relaxed); }
+void video_sixty(bool on) { sixty_on.store(on, std::memory_order_relaxed); slow_rate(on ? 60 : 30); }
 void video_retrace() {
     retrace_at.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
     retraces.fetch_add(1);
@@ -4910,7 +5186,7 @@ void video_run(const char* title) {
     // 720 lines at the screen's shape unless --window says otherwise;
     // fullscreen is SDL's borderless one at the desktop's mode: the other
     // windows stay, and the picture keeps its shape with bars at the sides
-    int w0 = opt.window_w ? opt.window_w : (opt.widescreen ? 1280 : 960), h0 = opt.window_h ? opt.window_h : 720;
+    int w0 = opt.window_w ? opt.window_w : (int)std::lround(720 * screen_aspect()), h0 = opt.window_h ? opt.window_h : 720;
     SDL_WindowFlags wflags = SDL_WINDOW_RESIZABLE;
     if (opt.fullscreen) wflags |= SDL_WINDOW_FULLSCREEN;
     // The renderer on Vulkan 1.3: always on Android; on a PC with WIIKIT_VULKAN=1, else OpenGL draws (the reference for pictures).
@@ -4984,7 +5260,7 @@ void video_run(const char* title) {
         // size: 3 for 1080 or 1440 lines, 2 for 720
         int ww = 0, wh = 0;
         SDL_GetWindowSizeInPixels(win, &ww, &wh);
-        float aspect = opt.widescreen ? 16.0f / 9 : 4.0f / 3;
+        float aspect = screen_aspect();
         float sh = std::min((float)wh, (float)ww / aspect);
         Q = 4 * std::clamp((int)std::ceil(sh / 480 - 0.01f), 1, 4);
     }
@@ -5003,6 +5279,10 @@ void video_run(const char* title) {
     ib_want = opt.inbetween;
     if (g_vk) vk_try_turn(0);
     packed_begin();
+    if (const char* e = std::getenv("WIIKIT_HDTEX"); e && *e) {
+        if (g_vk && vkgl_bc1()) hdtex_begin(e);
+        else rt_log("hd textures: %s", g_vk ? "this graphics chip does not read their format" : "only with Vulkan");
+    }
     if (const char* e = std::getenv("WIIKIT_REPLAY")) replay(e);
 
     g_vperf_on = perf_asked || g_slow_on;
@@ -5127,6 +5407,9 @@ void video_run(const char* title) {
                        "renderer %.1f, presenting %.1f ms", f / s, 1000.0 * s / f, vtx, tex, wait, draw, pres);
                 if (uint64_t k = game_n.exchange(0)) rt_note("game thread: %.1f ms of work a frame, longest %.1f", (double)game_ns.exchange(0) / 1e6 / (double)k, (double)game_most.exchange(0) / 1e6);
                 if (uint64_t k = gp_n.exchange(0)) rt_note("gp thread: %.1f ms of work a frame, longest %.1f", (double)gp_ns.exchange(0) / 1e6 / (double)k, (double)gp_most.exchange(0) / 1e6);
+#ifdef __ANDROID__
+                { std::string on; for (int i = 0; i < 16; ++i) if (const int k = game_core[i].exchange(0)) on += " " + std::to_string(i) + " x" + std::to_string(k); if (!on.empty()) rt_note("game thread on core:%s", on.c_str()); }
+#endif
                 // what a frame of the game asks for, whatever the machine
                 static uint64_t was[8], drawn = 0;
                 uint64_t n[8];

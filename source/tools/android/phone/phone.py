@@ -4,6 +4,7 @@
     phone check IMAGE                    is it the right disc?  -> "disc SLSP01 0" or a line "wrong: ..."
     phone unpack IMAGE OUT PART OF       the game's files, one PART of OF by size (several at a time: they do not meet)
     phone translate OUT SRC              OUT/sys/main.dol -> the C++ files
+    phone look, undub, hdtex             the player's downloads: the undub patch and a texture pack (packs.py)
 
 Lines for the app go to stdout; a file that is there with its full size is not written again: broken off, it goes on.
 """
@@ -176,6 +177,9 @@ def main():
         say("disc SLSP01 0")
     elif a[:1] == ["unpack"]:
         unpack(a[1], a[2], int(a[3]), int(a[4]))
+    elif a[:1] in (["look"], ["undub"], ["hdtex"]):
+        import packs
+        packs.main(a, say)
     elif a[:1] == ["translate"]:
         translate(a[1], a[2])
     else:

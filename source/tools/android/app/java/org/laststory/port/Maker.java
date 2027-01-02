@@ -51,7 +51,7 @@ final class Maker {
         clear(kit);
         String root = kit.getCanonicalPath() + "/";
         byte[] b = new byte[1 << 16];
-        try (ZipInputStream z = new ZipInputStream(new BufferedInputStream(c.getAssets().open("kit.zip"), 1 << 16))) {
+        try (ZipInputStream z = new ZipInputStream(new BufferedInputStream(c.getAssets().open(kit(c) ? "kit.zip" : "kit-undub.zip"), 1 << 16))) {
             for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
                 if (e.isDirectory()) continue;
                 File f = new File(kit, e.getName());
@@ -71,7 +71,9 @@ final class Maker {
     private void run(String program, List<String> args) throws IOException, InterruptedException { run(program, args, null); }
 
     /** each: every line the program says; without it they are only kept for the error. */
-    private void run(String program, List<String> args, Said each) throws IOException, InterruptedException {
+    private void run(String program, List<String> args, Said each) throws IOException, InterruptedException { run(program, args, each, null); }
+    /** from: gives the bytes that the program asks for (Packs). */
+    private void run(String program, List<String> args, Said each, Packs.Source from) throws IOException, InterruptedException {
         List<String> all = new ArrayList<>(); all.add(programs + "/" + program); all.addAll(args);
         ProcessBuilder b = new ProcessBuilder(all).redirectErrorStream(true);
         if (args.contains("-")) b.redirectInput(ProcessBuilder.Redirect.INHERIT);                  // the disc copy (all)
@@ -79,7 +81,7 @@ final class Maker {
         Process p = b.start(); running.add(p);
         try {
             StringBuilder s = new StringBuilder();
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) { for (String l; (l = r.readLine()) != null; ) { if (each != null) each.line(l); s.append(l).append('\n'); if (s.length() > 1500) s.delete(0, s.length() - 1500); } }
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) { for (String l; (l = r.readLine()) != null; ) { if (from != null && l.startsWith("want ")) { from.give(l, p.getOutputStream()); continue; } if (each != null) each.line(l); s.append(l).append('\n'); if (s.length() > 1500) s.delete(0, s.length() - 1500); } }
             int code = p.waitFor();
             if (code != 0) throw new IOException(program + " ended with " + code + ": " + s);
         } finally { running.remove(p); p.destroy(); }
@@ -131,6 +133,18 @@ final class Maker {
         Files.copy(new File(src, "symbols.tsv").toPath(), new File(game.getParentFile().equals(Card.place(c)) ? Setup.home(c) : game.getParentFile(), "symbols.tsv").toPath(), StandardCopyOption.REPLACE_EXISTING);      // the names of the functions, for the log
         clear(src); done.delete();
         said.line(String.format(Locale.ROOT, "made: %.0f s in all: tools %.0f, unpacking %.0f, translating %.0f, compiling %.0f; %d MB", seconds(t), tools, unpacked - tools, translated - unpacked, seconds(t) - translated, result(c).length() >> 20));
+    }
+
+    /** phone/packs.py on the player's folder: look, undub or hdtex; the other app's small kit does for it too. */
+    void packs(Packs.Source from, String what, String... more) throws Exception {
+        unpack(); tmp.mkdirs();
+        StringBuilder l = new StringBuilder();
+        for (int i = 0; i < from.names.size(); ++i) l.append(from.sizes.get(i)).append('\t').append(from.names.get(i)).append('\n');
+        File list = new File(tmp, "packs.txt");
+        Files.write(list.toPath(), l.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        List<String> a = new ArrayList<>(Arrays.asList("phone", what, "@" + list));
+        a.addAll(Arrays.asList(more));
+        run("libkit_python.so", a, said, from);
     }
 
     private interface Piece { Callable<Void> of(int k); }

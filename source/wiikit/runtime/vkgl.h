@@ -19,6 +19,7 @@ bool vkgl_open(bool debug, std::string& why);
 // device's own driver is taken, and this says why ("" : none chosen, or it is in use).
 const std::string& vkgl_driver_fault();
 bool vkgl_bc1();                                        // the chip reads BC1 textures
+constexpr unsigned VKGL_RGBA8 = 0x8058, VKGL_BC1A = 0x83F1, VKGL_BC2 = 0x83F2, VKGL_BC3 = 0x83F3, VKGL_BC7 = 0x8E8C;      // a texture pack's (hdtex.h), if vkgl_bc1()
 constexpr unsigned VKGL_BC1 = 0x83F0;                   // glTextureStorage2D's name for them (GL_COMPRESSED_RGB_S3TC_DXT1_EXT)
 bool vkgl_window(SDL_Window* win, std::string& why); // the window's surface
 void vkgl_load();                                    // gl.h's functions

@@ -4,7 +4,6 @@
 #include "snap.h"
 #include "slow.h"
 #include "part.h"
-#include "../spots.h"
 #include <SDL3/SDL.h>
 #include <android/native_window_jni.h>
 #include <jni.h>
@@ -130,21 +129,7 @@ void slow_bad() {
     Call k;
     if (jmethodID m = k.method("slowBad", "()V")) k.e->CallVoidMethod(k.activity, m);
 }
-void spot_count() {
-    Call k;
-    if (jmethodID m = k.method("spotCount", "()V")) k.e->CallVoidMethod(k.activity, m);
-}
-void spot_ended(const std::string& dir, const std::string& facts) {
-    Call k;
-    jmethodID m = k.method("spotEnded", "(Ljava/lang/String;Ljava/lang/String;)V");
-    if (!m) return;
-    jstring a = k.e->NewStringUTF(dir.c_str()), b = k.e->NewStringUTF(facts.c_str());
-    k.e->CallVoidMethod(k.activity, m, a, b);
-    k.caught();
-    for (jstring s : {a, b}) k.e->DeleteLocalRef(s);
-}
 RtGameLayer layer("The Last Story's app", [] {
-    spots_set_port({spot_count, spot_ended});
     slow_set_port({slow_begin, slow_end, slow_bad});
     video_set_menu(menu);
     video_set_actions(pressed);
@@ -181,16 +166,6 @@ JNIEXPORT jboolean JNICALL Java_org_laststory_port_GameActivity_snapSave(JNIEnv*
 JNIEXPORT jboolean JNICALL Java_org_laststory_port_GameActivity_snapLoad(JNIEnv* e, jclass, jstring path, jstring before, jstring info) {
     return snap_load(text(e, path), text(e, before), text(e, info));
 }
-JNIEXPORT jboolean JNICALL Java_org_laststory_port_GameActivity_spotStart(JNIEnv* e, jclass, jstring state, jstring own, jstring nand, jstring dir, jstring info, jint play, jint heavy) {
-    SpotAsk a;
-    a.state = text(e, state); a.own = text(e, own); a.nand = text(e, nand); a.dir = text(e, dir); a.info = text(e, info);
-    a.play = play; a.heavy = heavy;
-    return spots_start(a);
-}
-JNIEXPORT void JNICALL Java_org_laststory_port_GameActivity_spotFailed(JNIEnv*, jclass) { spots_failed(); }
-JNIEXPORT void JNICALL Java_org_laststory_port_GameActivity_spotGo(JNIEnv*, jclass) { spots_go(); }
-JNIEXPORT void JNICALL Java_org_laststory_port_GameActivity_spotStop(JNIEnv*, jclass) { spots_stop(); }
-JNIEXPORT jboolean JNICALL Java_org_laststory_port_GameActivity_spotBack(JNIEnv* e, jclass, jstring own, jstring nand) { return spots_back(text(e, own), text(e, nand)); }
 JNIEXPORT jstring JNICALL Java_org_laststory_port_GameActivity_snapInfo(JNIEnv* e, jclass, jstring path) { return e->NewStringUTF(snap_info(text(e, path)).c_str()); }
 JNIEXPORT jboolean JNICALL Java_org_laststory_port_GameActivity_pictures(JNIEnv* e, jclass, jstring dir) { return video_report(text(e, dir)); }
 }

@@ -5,6 +5,9 @@
 #include <cstdint>
 #include <vector>
 
+// Other files in place of some of the disc's: DIR/files/... and the list DIR/files.txt ("SIZE<TAB>NAME" each), before disc_open. They get places
+// of their own behind the disc's end, so a saved state finds what it was reading, whichever it used. use: does the game get them?
+void disc_over(const char* dir, bool use);
 bool disc_open(const char* extract_dir);             // sys/ and files/ from wiikit.disc --extract
 size_t disc_read(uint64_t off, void* dst, size_t n); // partition (GameCube: disc) offset; gaps read as zeros
 const std::vector<uint8_t>& disc_boot();             // boot.bin: the disc header

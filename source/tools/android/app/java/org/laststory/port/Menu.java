@@ -16,12 +16,12 @@ final class Menu extends Panel {
         super(play, dark, dimAfter, offAfter);
         this.play = play; this.set = set;
         if (set.get("face-buttons").equals("position")) { int k = yes; yes = no; no = k; }      // as in the game
-        if (play.spots.running()) spot(); else { main(0); if (moved) touch(5); }
+        main(0); if (moved) touch(5);
     }
 
     // ---- the first page: names and order as in other games; everything else is one page further
-    private static final int QUICK = 1, CONTROLS = 2, GRAPHICS = 3, LANGUAGE = 4;      // its rows
-    private int testing = 5;                    // one further with the row for the SD card
+    private static final int QUICK = 1, CONTROLS = 2, GRAPHICS = 3, LANGUAGE = 4, ADDONS = 5;      // its rows
+    private int testing = 6;                    // one further with the row for the SD card
     private static final String[] LANGUAGES = {"English", "Fran\u00e7ais", "Deutsch", "Espa\u00f1ol", "Italiano"};      // as Words.CODES
     private void main(int mark) {
         page("Paused", Words.of("While you play\n%1: quick save\n%2: quick load\n%3: critical moment\n\nVersion %4", key("quicksave"), key("quickload"), key("critical"), play.version()), this::dismiss);
@@ -32,15 +32,43 @@ final class Menu extends Panel {
         final int now = java.util.Arrays.asList(Words.CODES).indexOf(set.get("language"));
         row("Language", LANGUAGES[now], "This menu changes at once, the game when you quit and start it again. Then load a save of the game's own: a quick save keeps the language it was made in.",
             by -> { change("language", Words.CODES[Math.floorMod(now + by, LANGUAGES.length)]); Words.use(set.get("language")); main(LANGUAGE); });
+        row("Add-Ons", null, "Japanese voices and HD textures, out of files you downloaded.", by -> addOns(0, ""));
         testing = rows.size();
         if (play.card()) {
             ++testing;
             choice("Game Files", "game-files", "Where the game's own files (5 GB) are. They are moved when you quit and start the game again; that can take ten minutes or more. Your saves always stay on the device.",
                    "device", "Device", "card", "SD Card");
         }
-        row("Test Options", null, "Critical moments, reports, slowdown recorder, test spots.", by -> testing(0));
+        row("Test Options", null, "Critical moments, reports, slowdown recorder.", by -> testing(0));
         row("Quit Game", null, "Closes the game. Unsaved progress is lost.", by -> sure());
         mark(mark);
+    }
+
+    /** The player's own downloads (Packs). What is changed counts from the next start on; said: how choosing the folder went. */
+    private void addOns(int mark, String said) {
+        page("Add-Ons", said.isEmpty() ? "Japanese voices: the undub patch for this game (v1.2). HD textures: a pack for Dolphin with DDS files.\n\nPut the downloaded .7z files into a folder of their own, as they are, and choose it. Nothing has to be unpacked." : said, () -> main(ADDONS));
+        pack(Packs.VOICES, "The original voices. With English text, some characters also have their original names. Counts from the next start. A quick save keeps the voices it was made with.");
+        pack(Packs.TEXTURES, "Sharper pictures on people, places and menus. Needs a fast device: switch it off if the game gets slow. Counts from the next start.");
+        final int mine = rows.size();
+        row("Choose the Folder", null, "Android does not give an app the Download folder itself: make a folder inside it. Free space needed: 3 GB for the voices, about 11 GB for the textures.", by -> chooseFolder(mine));
+        for (String k : Packs.KINDS) if (Packs.there(play, k)) {
+            final int me = rows.size();
+            row(k.equals(Packs.VOICES) ? "Delete Japanese Voices" : "Delete HD Textures", null, "Makes room when you start the game again. Asks once more.", by -> {
+                page(k.equals(Packs.VOICES) ? "Delete Japanese Voices?" : "Delete HD Textures?", k.equals(Packs.VOICES) ? "Quick saves and critical moments made with them cannot be used any more. The game's own saves stay as they are."
+                    : "The game's own textures are used again. Your saves stay as they are.", () -> addOns(me, ""));
+                row("Cancel", null, "", b -> addOns(me, ""));
+                row("Delete", null, "", b -> { Packs.drop(play, set, k); addOns(mine, "They are deleted when you start the game again."); });
+                mark(0);
+            });
+        }
+        row("Back", null, "", by -> main(ADDONS));
+        mark(mark);
+    }
+    private void chooseFolder(int mark) { play.choosePacks(said -> addOns(mark, said)); }
+    private void pack(String kind, String more) {
+        final int me = rows.size();
+        if (Packs.there(play, kind)) choice(Packs.name(kind), Packs.setting(kind), more, Packs.off(kind), "Off", Packs.on(kind), "On");
+        else row(Packs.name(kind), Packs.waits(play, kind) ? "At the Next Start" : Packs.going(play, kind) ? "Off" : "Not Added", more, by -> chooseFolder(me));
     }
 
     // ---- Controls
@@ -73,6 +101,7 @@ final class Menu extends Panel {
         row("Visual Effects", null, "Bloom, colour grading, depth of field, light shafts and shadows.", by -> effects(0));
         choice("Performance Overlay", "small-display", "A small line at the top while you play: frames per second, the game's own frame rate, and battery.", "no", "Off", "yes", "On");
         if (Below.screen(play) != null) choice("Bottom Screen", "bottom-screen", "On: your party and the map are on the lower screen, and the top one is free of them. Off: everything is on the top screen. If you switch the lower screen off yourself, choose Off here too.", "no", "Off", "yes", "On");
+        choice("Widescreen", "widescreen", "For screens wider than 16:9: more of the game is seen at the sides, in place of black bars. On other screens nothing changes. Still being tested. Counts from the next start.", "no", "Off", "yes", "On");
         final int mine = rows.size();
         if (Driver.can()) row("Graphics Driver", set.get("graphics-driver").equals("chosen") ? "Own File" : "Device", "The driver the graphics chip works with. Leave it as it is if the game runs well.", by -> driver(mine, 0, ""));
         row("Back", null, "", by -> main(GRAPHICS));
@@ -110,14 +139,13 @@ final class Menu extends Panel {
     }
 
     // ---- Test Options
-    private static final int CRITICAL = 0, SLOW = 2, SPOTS = 3;
+    private static final int CRITICAL = 0, SLOW = 2;
     private void testing(int mark) {
         page("Test Options", "You need none of this to play. It helps Claude to find and fix faults.", () -> main(testing));
         row("Critical Moments", null, Words.of("Moments you marked with %1. They stay until you delete them here.", key("critical")), by -> critical(0));
         row("Save Report", null, Words.of("For a glitch you just saw: keeps the last ten seconds of pictures, the log, the settings and the place. While playing: %1.", key("report")),
             by -> { play.report(); dismiss(); });
         row("Slowdown Recorder", null, "Records slow places by itself while you play: on or off, what it found, and the space used.", by -> slow(0));
-        row("Test Spots", null, "Short places to play for Claude, who plays the same presses again later to test new versions. Your own game waits meanwhile.", by -> spots(0));
         row("Back", null, "", by -> main(testing));
         mark(mark);
     }
@@ -192,7 +220,6 @@ final class Menu extends Panel {
         page(Words.of("Critical Moment %1", GameActivity.number(f)), Words.of("%1, %2, version %3. With it are kept: the pictures before it, the log, the settings and a copy of the game's own saves.", when(f), Words.place(Saves.info(f, "place")), Saves.info(f, "version")), () -> critical(row));
         row("Back", null, "", by -> critical(row));
         if (Saves.state(f).exists()) row("Load", null, "Asks once more.", by -> load(f, () -> moment(f, row), null));
-        if (Saves.state(f).exists()) row("Make It a Test Spot", null, "A copy goes into the list of test spots. The moment itself stays as it is.", by -> { new Thread(() -> play.spots.fromCritical(f)).start(); critical(row); });
         row("Delete", null, "Asks once more.", by -> {
             page(Words.of("Delete moment %1?", GameActivity.number(f)), "This cannot be undone.", () -> moment(f, row));
             row("Cancel", null, "", b -> moment(f, row));
@@ -249,42 +276,6 @@ final class Menu extends Panel {
         mark(mark);
     }
 
-    // ---- test spots
-    private void spot() {
-        page("Test Spot", "The test waits. Your own moment is kept, and your saves are not touched.", this::dismiss);
-        row("Resume Test", null, "", by -> dismiss());
-        row("Stop Test", null, "Back to your own moment. What was recorded so far is kept.", by -> { play.spots.stop(); dismiss(); });
-        mark(0);
-    }
-    private void spots(int mark) {
-        java.io.File left = play.spots.left();
-        page("Test Spots", "Choose one and play it. Your present moment is kept first and comes back by itself; nothing is saved into your own saves.", () -> testing(SPOTS));
-        if (left != null) {
-            row("Return to Your Game", null, Words.of("From %1, when the game was closed during a test.", when(left)), by -> { dismiss(); play.spots.goBackTo(); });
-            row("Discard That Moment", null, "Asks once more.", by -> {
-                page("Discard It?", Words.of("Your moment from %1 is deleted. This cannot be undone. Your saves stay.", when(left)), () -> spots(1));
-                row("Cancel", null, "", b -> spots(1));
-                row("Discard", null, "", b -> { play.spots.forget(); spots(0); });
-                mark(0);
-            });
-        } else for (java.io.File f : play.spots.all()) {
-            final int me = rows.size(), n = play.spots.times(f);
-            Row r = row(Spots.name(f), null, Spots.what(f) + " " + Spots.takes(f), by -> spotOne(f, me));
-            r.value.setText(n == 0 ? "" : n == 1 ? Words.of("played once") : Words.of("played %1 times", n));
-            picture(r, Saves.picture(f));
-        }
-        if (rows.isEmpty()) note("None yet. Claude puts them here. You can also make one: Critical Moments, choose one, Make It a Test Spot.");
-        row("Back", null, "", by -> testing(SPOTS));
-        mark(mark);
-    }
-    private void spotOne(java.io.File f, int row) {
-        page(Spots.name(f), Words.of("%1 %2 It ends by itself, after three minutes at most. To stop sooner: \"Stop test\" on the screen, or this menu.", Spots.what(f), Spots.takes(f)), () -> spots(row));
-        row("Start", null, "Counts down 3, 2, 1.", by -> { dismiss(); new Thread(() -> play.spots.start(f)).start(); });
-        row("Back", null, "", by -> spots(row));
-        if (Spots.yours(f) || Spots.slowPlace(f)) row("Remove from List", null, "The moment or slow place it came from stays.", by -> { play.spots.takeOff(f); spots(0); });
-        mark(0);
-    }
-
     // ---- slow places
     private void slow(int mark) {
         page("Slowdown Recorder", play.slow.where(), () -> testing(SLOW));
@@ -293,7 +284,7 @@ final class Menu extends Panel {
         for (int i = 0; i < l.size(); ++i) {
             final int me = i + 1; java.io.File f = l.get(i);
             Row r = row(when(f), null, how(f), by -> slowOne(f, me));
-            r.value.setText(Words.place(Saves.info(f, "place")) + (Slow.spot(f) ? "  " + Words.of("(test spot)") : Slow.kept(f) ? "  " + Words.of("(locked)") : ""));
+            r.value.setText(Words.place(Saves.info(f, "place")) + (Slow.kept(f) ? "  " + Words.of("(locked)") : ""));
         }
         if (l.isEmpty()) note("None yet.");
         row("Back", null, "", by -> testing(SLOW));
@@ -305,14 +296,14 @@ final class Menu extends Panel {
         if (kind.equals("crash")) return Words.of("The game ended by itself: %1.", Words.told(Saves.info(f, "why")));
         if (kind.equals("freeze")) return Words.of("The game stood still.");
         int n = play.slow.times(f);
-        return Words.of("Slowest: %1 of 30. Slow for %2 s; longest frame %3 ms. %4", Saves.info(f, "worst"), Saves.info(f, "under-29"), Saves.info(f, "longest-frame"), n == 1 ? Words.of("Once here.") : Words.of("%1 times here.", n));
+        String pace = Saves.info(f, "rate");
+        return Words.of("Slowest: %1 of %5. Slow for %2 s; longest frame %3 ms. %4", Saves.info(f, "worst"), Saves.info(f, "under-29"), Saves.info(f, "longest-frame"), n == 1 ? Words.of("Once here.") : Words.of("%1 times here.", n), pace.equals("60") ? "60" : "30");
     }
     private void slowOne(java.io.File f, int row) {
         page(when(f), Words.of("%1, version %2, %3. %4", Words.place(Saves.info(f, "place")), Saves.info(f, "version"), Words.size(Slow.mb(Slow.size(f))), how(f)), () -> slow(row));
         row("Back", null, "", by -> slow(row));
-        boolean keep = Slow.kept(f), spot = Slow.spot(f);
-        if (!spot) row(keep ? "Unlock" : "Lock", null, keep ? "It may be deleted by itself when room is needed." : "It is never deleted by itself.", by -> { play.slow.keep(f, !keep); slowOne(f, row); });
-        if (Saves.state(f).exists()) row(spot ? "Remove from Test Spots" : "Make It a Test Spot", null, "It is then in the list of test spots, to be played for a test, and is kept until you take it off.", by -> { play.slow.spot(f, !spot); slowOne(f, row); });
+        boolean keep = Slow.kept(f);
+        row(keep ? "Unlock" : "Lock", null, keep ? "It may be deleted by itself when room is needed." : "It is never deleted by itself.", by -> { play.slow.keep(f, !keep); slowOne(f, row); });
         row("Delete", null, "Asks once more.", by -> {
             page("Delete It?", "This cannot be undone. Your own saves are not touched.", () -> slowOne(f, row));
             row("Cancel", null, "", b -> slowOne(f, row));

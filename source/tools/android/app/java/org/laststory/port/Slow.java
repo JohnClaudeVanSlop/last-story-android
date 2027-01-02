@@ -31,8 +31,7 @@ import java.util.zip.GZIPOutputStream;
  * The slowdown recorder's files (the recording itself: wiikit's slow.cpp). Apart from the player's saves, quick saves
  * and critical moments, which nothing here touches.
  *   slow/DATE-TIME/       a recording: record.txt.gz (figures, presses, log), state.snap (the start moment, if there is
- *                         one), pictures, settings.txt, info.txt; an empty file "keep": the player wants it for good,
- *                         "spot": to be a test spot
+ *                         one), pictures, settings.txt, info.txt; an empty file "keep": the player wants it for good
  *   slow/new/             the one under way
  *   slow/places.txt       place, how often, asked about: one line a place
  * They are made in the app's folder inside, and go to slow/ in the app's own folder on an SD card, if there is one, but
@@ -77,8 +76,7 @@ final class Slow {
         l.sort((x, y) -> y.getName().compareTo(x.getName()));
         return l;
     }
-    static boolean kept(File e) { return new File(e, "keep").exists() || new File(e, "spot").exists(); }
-    static boolean spot(File e) { return new File(e, "spot").exists(); }
+    static boolean kept(File e) { return new File(e, "keep").exists(); }
     static long size(File f) {
         File[] all = f.listFiles();
         if (all == null) return f.length();
@@ -270,7 +268,6 @@ final class Slow {
 
     // ---- the menu's
     void keep(File e, boolean on) { mark(e, "keep", on); }
-    void spot(File e, boolean on) { mark(e, "spot", on); }
     private void mark(File e, String what, boolean on) {
         File f = new File(e, what);
         if (on) Setup.write(f, ""); else f.delete();
@@ -362,7 +359,7 @@ final class Slow {
         if (a.standing()) return;
         android.content.Intent b = a.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
         android.os.PowerManager p = a.getSystemService(android.os.PowerManager.class);
-        GameActivity.slowNote("heat: battery " + (b == null ? -1 : b.getIntExtra("temperature", -10) / 10.0) + " C, " + (b == null ? -1 : b.getIntExtra("level", -1)) + " %, thermal status "
+        GameActivity.slowNote("heat: battery " + (b == null ? -1 : b.getIntExtra("temperature", -10) / 10.0) + " C, " + (b == null ? -1 : b.getIntExtra("level", -1)) + " %, " + (b != null && b.getIntExtra("plugged", 0) != 0 ? "on the cable" : "on battery") + ", thermal status "
             + (p == null ? -1 : p.getCurrentThermalStatus()) + ", headroom " + (p == null ? -1 : p.getThermalHeadroom(0)));
     }
 

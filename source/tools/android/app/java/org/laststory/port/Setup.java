@@ -20,6 +20,7 @@ import java.util.List;
  *   fonts/, symbols.tsv, shaderlist.txt
  *   nand/          the player's saves           settings.txt   the player's settings
  *   log.txt        the last run's log           log-previous.txt
+ *   undub/, hdtex/ the Japanese voices and the HD textures (Packs), here or beside game/
  *   tests/NAME/    a test: its own settings.txt, saves (nand/), log and pictures
  *
  * Everything but game/, fonts/ and the lists is made here and stays when
@@ -211,9 +212,19 @@ final class Setup {
         mine.apply(args);
         vulkan(c);
         told = Driver.prepare(c, mine);
+        Settings.env("WIIKIT_WIDE", mine.yes("widescreen") ? wide(c) : "");
+        String packs = Packs.prepare(c, mine);
+        if (told.isEmpty()) told = packs;
         Slow.prepare(c, test, mine.yes("slowdown-recorder"));
         if (!test.isEmpty()) settings(new File(run, "settings.txt"), args);     // later ones win
         return args.toArray(new String[0]);
+    }
+
+    /** The screen's shape as the game's program takes it, "2340:1080"; "": hardly wider than 16:9 (below 1.95 the game's 448-line cameras, widened, look like its plain 16:9 ones). At most 2.4: beyond that nothing was looked at. */
+    static String wide(Context c) {
+        android.graphics.Rect r = c.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+        int a = Math.max(r.width(), r.height()), b = Math.min(r.width(), r.height());
+        return b <= 0 || a * 100L <= b * 195L ? "" : Math.min(a, b * 12 / 5) + ":" + b;
     }
 
     private Setup() {}

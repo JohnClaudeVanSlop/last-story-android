@@ -64,8 +64,11 @@ final class Settings {
         new One("true-60", "still being tested: the game itself runs 60 steps a second in play (no, yes, room: only where the device keeps up)", "no", "yes", "room"),
         new One("slowdown-recorder", "records slow places by itself while you play, for Claude to look at later (yes, no)", "yes", "no"),
         new One("gentle-build", "the app that builds the game on the device: fewer pieces at a time, for less heat; it takes longer (no, yes)", "no", "yes"),
+        new One("widescreen", "on a screen wider than 16:9 the game shows more at the sides; still being tested (no, yes; after a restart)", "no", "yes"),
         new One("game-files", "where the game's own files are to lie: device or card (the SD card); they are moved at the next start", "device", "card"),
         new One("language", "en, fr, es, de, it (after a restart)", "en", "fr", "es", "de", "it"),
+        new One("voices", "the voices: english, or japanese, once the undub patch was added in the menu (after a restart)", "english", "japanese"),
+        new One("hd-textures", "the textures of the pack that was added in the menu, in place of the game's own (no, yes; after a restart)", "no", "yes"),
         new One("graphics-driver", "the graphics driver: device (its own) or chosen (the file taken over in the menu; Snapdragon only; after a restart)", "device", "chosen"),
         new One("sound", "sound (yes, no; after a restart)", "yes", "no"),
     };
